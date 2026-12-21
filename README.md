@@ -32,5 +32,4 @@ Adding poses, hand anchors and stops: see [docs/BLENDER_MODEL_GUIDE.md](docs/BLE
 
 ## To do before going live
 
-- Put your resume at `public/resume.pdf` (the Contact button links to it).
 - Gojo is a copyrighted character (Jujutsu Kaisen). Fine for a personal mockup; think about it before using it on a public or commercial site.

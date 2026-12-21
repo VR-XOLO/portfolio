@@ -79,9 +79,6 @@ export default function Contact() {
               {copied ? '✓ Copied' : 'Copy Email'}
             </button>
           </Magnet>
-          <a className="btn-ghost" href={PROFILE.resume} download>
-            ⤓ Resume PDF
-          </a>
         </div>
       </SpotlightCard>
       <motion.ul

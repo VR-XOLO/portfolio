@@ -49,7 +49,6 @@ export const PROFILE = {
   email: 'mohdsahil3718@gmail.com',
   github: 'https://github.com/VR-XOLO',
   linkedin: 'https://www.linkedin.com/in/mohammad-sahil-a198891b3',
-  resume: '/resume.pdf', // drop your PDF in /public/resume.pdf
   stats: [
     { label: 'Experience', value: 2, suffix: '+ Years' },
     { label: 'Core Focus', text: 'React & MERN' },
