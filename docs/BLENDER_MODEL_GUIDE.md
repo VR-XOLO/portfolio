@@ -117,26 +117,26 @@ Aim for **under 50k triangles** and **under 5 MB**.
 
 ---
 
-## 6. Plug it into the site
+## 6. Plug it into the site (pose models)
 
-Open `src/config.js`:
+The site uses **static pose models**, one `.glb` per pose, like the Gojo poses in `design-ref/`. It swaps between them with a burst of energy whenever the scroll reaches a section that asks for a different pose. No rig or animation clips are needed: export each pose as its own file (pose the character, apply the armature modifier or export with the pose applied).
+
+1. Export each pose with the **origin at the feet**, facing −Y in Blender (towards you in Front view), about 1.9 units tall.
+2. Compress each one (step 5) and put it in `public/models/`.
+3. Register it in `POSES` in `src/config.js`:
 
 ```js
-export const MODEL_URL = '/models/hero.glb'
-export const MODEL_SCALE = 1        // too big? try 0.5. too small? try 2
-export const MODEL_Y_OFFSET = 0     // auto-centred; nudge up (+) or down (−)
-export const MODEL_ANIMATION = 'Idle' // the action name you set in Blender
-export const MODEL_TOON = true      // cel-shade the model (anime look); false = original materials
+export const POSES = {
+  wave:    { url: '/models/gojo-wave.glb',    hand: [-0.23, 1.56, 0.37] },
+  point:   { url: '/models/gojo-point.glb',   hand: [0.87, 1.44, 0.05] },
+  present: { url: '/models/gojo-present.glb', hand: [-0.64, 1.2, 0.2] },
+  // kick: { url: '/models/gojo-kick.glb', hand: [x, y, z] },
+}
 ```
 
-Then run `npm run dev` and refresh. What happens:
-- The scroll movement, spin, scale, colour changes and mouse tracking from `KEYFRAMES` all apply to your model automatically.
-- `MODEL_ANIMATION` picks the clip to loop. If the name doesn't exist, the site plays the first clip and logs the available names in the browser console (F12), so you can copy the right one.
-- `MODEL_TOON` swaps the materials for toon materials that keep your colours and textures.
+`hand` is where energy effects attach: the gesture hand or fingertip in Blender coordinates, converted to glTF (x stays x, Blender Z becomes y, Blender −Y becomes z). In Blender, select a vertex on the hand and read its position in the N panel, or ask Claude to compute it from the file.
 
-To change where the character goes in each section, edit `KEYFRAMES` in the same file.
-
----
+4. Use the pose in a scroll stop in `STOPS` (next section). `MODEL_TOON = true` switches the models to flat cel-shading.
 
 ## 7. Troubleshooting
 
@@ -153,28 +153,20 @@ To change where the character goes in each section, edit `KEYFRAMES` in the same
 
 ---
 
-## 8. A different animation in each section
+## 8. Choreography: pose, place and technique per section
 
-The site already switches animations as you scroll. Every section in `KEYFRAMES` (in `src/config.js`) has a `clip`:
+Every element in the page with `data-stop="<id>"` is a stop in `STOPS` (`src/config.js`):
 
 ```js
-{ id: 'hero',     ..., clip: 'Idle' },
-{ id: 'about',    ..., clip: 'Point' },
-{ id: 'skills',   ..., clip: 'Cast' },
-{ id: 'projects', ..., clip: 'Point' },
-{ id: 'contact',  ..., clip: 'Wave' },
+{ id: 'about', pose: 'point', mirror: false, x: -2.9, y: -1.45, rotY: 0.35, scale: 1.45, action: 'red', hue: 0.98 },
 ```
 
-When the scroll reaches a new section, the model **cross-fades** (0.5 s, `CLIP_FADE` in `Scene.jsx`) into that section's clip.
+| Field | What it does |
+|---|---|
+| `pose` | Which model from `POSES` to show. A change plays the burst transition. |
+| `mirror` | Flips the pose left↔right, so one Point model can point either way. |
+| `x`, `y`, `scale`, `rotY` | Where Gojo flies while that stop scrolls in (x is scaled to the screen width; y is where his feet go). |
+| `action` | The energy effect: `aura`, `red`, `blue`, `infinity`, `lightning`, `purple`, `domain`, `sparks`. They live in `src/three/Effects.jsx`. |
+| `hue` | Accent colour of the burst, rim light and galaxy (0–1). |
 
-To use it with your model:
-1. In Blender, make one action per section-style move. Name each one exactly as written in `KEYFRAMES` (`Idle`, `Point`, `Cast`, `Wave`), or rename the `clip` values to match your actions, for example Mixamo's `Waving`.
-2. **Push Down** every action to the NLA and export with Animation Mode **NLA Tracks**, as in step 4.
-3. Scroll through the site. If a section asks for a clip your file doesn't have, it plays `MODEL_ANIMATION` (or the first clip) instead, and the console tells you once which clips exist.
-
-Tips:
-- **Loop every clip.** Make the first and last frames match, because the site loops them.
-- Keep the character's **feet in the same place** in every clip. The site moves the character across the screen itself, so clips with root motion would make it drift.
-- In dev mode the console logs `[model] clip → Wave` on each switch, so you can see exactly what's playing.
-
-The built-in voxel hero uses the same names with hand-made poses (see `POSES` in `src/three/VoxelHero.jsx`), so the site looks the same before you have a model.
+To add a stop, add an element with `data-stop="my-id"` and an entry with the same `id` in `STOPS`, in page order.
