@@ -117,10 +117,14 @@ function HueLight() {
   return <pointLight ref={l} position={[-3, 3, -2.5]} intensity={60} distance={14} />
 }
 
+// Resolution for the 3D canvas: sharp on laptops/phones, but never more than
+// ~1920 device pixels wide (a 1920px screen at 125% was rendering 2400×1350).
+const CANVAS_DPR = Math.max(0.9, Math.min(window.devicePixelRatio || 1, 1.5, 1920 / window.innerWidth))
+
 export default function Scene() {
   return (
     <div className="canvas-wrap">
-      <Canvas camera={{ position: [0, 0, 8], fov: 40 }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }}>
+      <Canvas camera={{ position: [0, 0, 8], fov: 40 }} dpr={CANVAS_DPR} gl={{ antialias: true, alpha: true }}>
         <hemisphereLight args={['#c9d6ff', '#1b1533', 1.4]} />
         <directionalLight position={[2.5, 4, 5]} intensity={2.6} color="#fff4ea" />
         <directionalLight position={[-4, 2, -3]} intensity={1.6} color="#7c8cff" />

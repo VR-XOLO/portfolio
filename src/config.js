@@ -71,18 +71,13 @@ export const ABOUT = {
   title: 'Frontend craft backed by full-stack delivery',
   lead: 'Full-Stack Developer focused on React, Node.js, and AI-powered automation.',
   strongest: { label: 'Strongest Area', value: 'Frontend', note: 'Responsive React interfaces, clean architecture & reliable integrations', chips: ['React.js', 'TypeScript', 'Next.js'] },
+  // one short paragraph: the cards and stack strip below carry the rest
   paragraphs: [
-    'I am a MERN Stack Developer based in Chandigarh, India, with 2+ years of professional experience building responsive, user-focused web applications. Frontend engineering with React.js, JavaScript, and TypeScript is my strongest area, paired with hands-on Next.js and Gatsby experience across client projects.',
-    'Beyond frontend delivery, I contribute to full-stack Node.js, Express.js, and MongoDB development for in-house products, implement payment integrations such as Razorpay and Bitcoin, optimize SEO and Lighthouse performance, and build practical n8n and AI-powered automation workflows.',
+    'MERN Stack Developer in Chandigarh with 2+ years shipping responsive React.js and TypeScript apps, plus Node.js APIs, Razorpay payments and n8n automations for in-house products.',
   ],
   tags: ['MERN In-House APIs', 'n8n & RAG Workflows'],
   // words in the paragraphs that get highlighted
   highlight: ['React.js', 'JavaScript', 'TypeScript', 'Next.js', 'Gatsby', 'Node.js', 'Express.js', 'MongoDB', 'Razorpay', 'Bitcoin', 'SEO', 'Lighthouse', 'n8n', '2+ years'],
-  focus: [
-    { label: 'Build', text: 'React UIs that stay fast and accessible' },
-    { label: 'Ship', text: 'APIs, auth, payments and real-time features' },
-    { label: 'Automate', text: 'n8n workflows and RAG-powered tools' },
-  ],
   cards: [
     { kicker: 'Current Role', badge: 'Active', title: 'Associate Web Developer', sub: 'Webspero Solutions', meta: 'June 2024 – Present' },
     { kicker: 'Foundation', title: 'Bachelor of Computer Applications (BCA)', sub: 'Punjab University (2020 – 2023) · 77%', meta: 'Chandigarh, India' },

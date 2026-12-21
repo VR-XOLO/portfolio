@@ -132,8 +132,10 @@ function GalaxyBg() {
         rotationSpeed={0.05}
         repulsionStrength={1.5}
         transparent
-        dpr={0.5}
-        layers={3}
+        dpr={0.35}
+        layers={2}
+        maxFps={30}
+        mouseInteraction={false}
       />
     </div>
   )

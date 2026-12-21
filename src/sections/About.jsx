@@ -14,7 +14,7 @@ const emphasize = (text) => text.split(termRe).map((part, i) => (i % 2 ? <mark k
 export default function About() {
   return (
     <Section id="about" align="right" index="01" className="about">
-      <Heading title={ABOUT.title} lead={ABOUT.lead} />
+      <Heading title={ABOUT.title} />
 
       <AnimatedContent distance={40} blur={8}>
         <div className="strongest">
@@ -35,17 +35,6 @@ export default function About() {
 
       <AnimatedContent distance={50} className="prose">
         <p className="prose-lead">{emphasize(ABOUT.paragraphs[0])}</p>
-        <p>{emphasize(ABOUT.paragraphs[1])}</p>
-      </AnimatedContent>
-
-      <AnimatedContent distance={50} className="focus-row">
-        {ABOUT.focus.map((f, i) => (
-          <div key={f.label} className="focus-item">
-            <span className="focus-num">0{i + 1}</span>
-            <strong>{f.label}</strong>
-            <span className="muted">{f.text}</span>
-          </div>
-        ))}
       </AnimatedContent>
 
       <AnimatedContent distance={60} stagger={0.12} className="mini-cards">
