@@ -28,7 +28,7 @@ export const STOPS = [
   { id: 'experience', pose: 'point', mirror: true, x: 3.1, y: -1.45, rotY: -0.35, scale: 1.45, action: 'lightning', hue: 0.66 },
   { id: 'projects', pose: 'point', mirror: false, x: -3.4, y: -1.5, rotY: 0.4, scale: 1.4, action: 'purple', hue: 0.78 },
   { id: 'ai-work', pose: 'wave', mirror: false, x: 0, y: -2.35, rotY: 0, scale: 1.45, action: 'domain', hue: 0.72 },
-  { id: 'contact', pose: 'wave', mirror: true, x: 0, y: -3.1, rotY: 0.1, scale: 1.5, action: 'sparks', hue: 0.62 },
+  { id: 'contact', pose: 'wave', mirror: true, x: 0, y: -3.7, rotY: 0.1, scale: 1.5, action: 'sparks', hue: 0.62 },
 ]
 
 // ── Content ─────────────────────────────────────────────────
@@ -102,7 +102,7 @@ export const SKILL_GROUPS = [
     label: 'Core Strength',
     description: 'Primary engineering focus: UI architecture, state, and responsive web apps.',
     items: ['React.js', 'JavaScript', 'TypeScript', 'Next.js', 'Redux Toolkit', 'Tailwind CSS', 'Ant Design', 'Material UI', 'Gatsby', 'SCSS / SASS', 'React Hook Form', 'Formik', 'Yup'],
-    span: [2, 2],
+    span: [4, 1],
   },
   {
     title: 'Backend',
@@ -116,21 +116,21 @@ export const SKILL_GROUPS = [
     label: 'Hands-on',
     description: 'Workflow automation in production and internal AI exploration.',
     items: ['n8n', 'LLM Integrations', 'RAG', 'MCP', 'AI Agents', 'Tool Calling'],
-    span: [1, 1],
+    span: [2, 1],
   },
   {
     title: 'Tools & Platforms',
     label: 'Daily',
     description: 'Version control, deployment, issue tracking, and auditing.',
     items: ['Git', 'GitHub', 'Jira', 'Vercel', 'Netlify', 'Lighthouse', 'Mantis'],
-    span: [1, 1],
+    span: [2, 1],
   },
   {
     title: 'Core Practices',
     label: 'Delivery',
     description: 'Applied across client and internal web projects.',
     items: ['Responsive Web Development', 'Performance Optimization', 'SEO', 'Payment Gateway Integration'],
-    span: [4, 1],
+    span: [2, 1],
   },
 ]
 

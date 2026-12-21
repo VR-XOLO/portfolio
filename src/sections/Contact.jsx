@@ -100,7 +100,6 @@ export default function Contact() {
           </motion.li>
         ))}
       </motion.ul>
-      <footer className="footer">© {new Date().getFullYear()} {PROFILE.name} · Built with React, Three.js, GSAP & React Bits</footer>
     </Section>
   )
 }
