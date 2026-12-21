@@ -1,9 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
-import Scene from './three/Scene'
 import { rig, setStop, useStop } from './three/rig'
 import { STOPS } from './config'
 import Galaxy from './components/reactbits/Galaxy/Galaxy'
@@ -17,6 +16,10 @@ import Experience from './sections/Experience'
 import Projects from './sections/Projects'
 import AiWork from './sections/AiWork'
 import Contact from './sections/Contact'
+
+// Three.js + the Gojo scene are the bulk of the JS: load them in parallel with
+// the intro so the page itself appears without waiting for the 3D engine.
+const Scene = lazy(() => import('./three/Scene'))
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
@@ -99,7 +102,9 @@ export default function App() {
     <ClickSpark sparkColor={['#a5b4fc', '#7dd3fc', '#c4b5fd']} sparkCount={10} sparkRadius={28} shape="streak" glow={0.6}>
       <Loader />
       <GalaxyBg />
-      <Scene />
+      <Suspense fallback={null}>
+        <Scene />
+      </Suspense>
       <Nav />
       <main ref={main}>
         <Hero />
