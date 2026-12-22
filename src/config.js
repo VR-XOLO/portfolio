@@ -51,7 +51,7 @@ export const ABOUT = {
   facts: [
     { label: 'Strongest area', value: 'React and the MERN stack', note: 'Responsive interfaces, REST APIs and LLM integrations' },
     { label: 'Current role', value: 'Associate Web Developer', note: 'Webspero Solutions, since June 2024' },
-    { label: 'Education', value: 'Bachelor of Computer Applications (BCA)', note: 'Punjab University, 2020 – 2023, 77%' },
+    { label: 'Education', value: 'Bachelor of Computer Applications (BCA)', note: 'Panjab University, 2020 – 2023, 77%' },
   ],
 }
 
@@ -118,7 +118,7 @@ export const EXPERIENCE = [
   },
   {
     role: 'React.js Developer',
-    company: 'Deftsoft Infomatics',
+    company: 'Deftsoft Informatics',
     period: 'November 2023 – January 2024',
     summary: 'Focused on building responsive React.js interfaces, Redux state management, API integration, and UI defect resolution.',
     points: [
@@ -157,7 +157,7 @@ export const PROJECTS = [
     desc: 'Live chat application built end-to-end on the MERN stack with instant bi-directional messaging via Socket.IO.',
     points: ['Built the chat with MERN and Socket.IO.', 'JWT auth, Bcrypt.js hashing, MongoDB data and Avatar API integration.'],
     tags: ['MongoDB', 'Express.js', 'React.js', 'Node.js', 'Socket.IO', 'JWT'],
-    note: 'The repository and demo are not public yet.',
+    note: 'Personal project, no live demo yet.',
   },
   {
     title: 'VillaWay', kind: 'Client / Professional', badge: 'SEO & Lighthouse', role: 'Frontend / SEO & Performance',
