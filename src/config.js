@@ -28,9 +28,9 @@ export const STOPS = [
 // ── Content ─────────────────────────────────────────────────
 export const PROFILE = {
   name: 'Mohammad Sahil',
-  title: 'I build web apps and automate the busywork behind them.',
+  title: 'I build full-stack web apps with React, Node.js and AI.',
   intro:
-    'I\'m Sahil, a MERN stack developer in Chandigarh, India. For 2+ years I have been turning client briefs into fast React apps, and repetitive tasks into workflows that run themselves.',
+    'I\'m Sahil, a MERN + AI developer in Chandigarh, India. For 2+ years I have built responsive React apps for clients, the APIs and payment flows behind them, and n8n workflows that handle repetitive tasks.',
   email: 'mohdsahil3718@gmail.com',
   github: 'https://github.com/VR-XOLO',
   linkedin: 'https://www.linkedin.com/in/mohammad-sahil-a198891b3',
@@ -46,10 +46,10 @@ export const NAV = [
 ]
 
 export const ABOUT = {
-  title: 'I start with the screen and follow it down to the database',
-  text: 'Most of my work is frontend: React and TypeScript interfaces that hold up on any screen. When a feature needs more, I also build the Node.js API, the Razorpay checkout or the n8n workflow behind it. Lately I spend my learning time on RAG, MCP and AI agents.',
+  title: 'MERN stack developer who builds with AI',
+  text: 'I build React and TypeScript interfaces, the Node.js APIs and MongoDB data behind them, and Razorpay checkouts. On the AI side, I run n8n workflows with LLMs in production, and I am building my skills in RAG, MCP and AI agents through hands-on projects.',
   facts: [
-    { label: 'Strongest area', value: 'Frontend', note: 'Responsive React interfaces, clean architecture and reliable integrations' },
+    { label: 'Strongest area', value: 'React and the MERN stack', note: 'Responsive interfaces, REST APIs and LLM integrations' },
     { label: 'Current role', value: 'Associate Web Developer', note: 'Webspero Solutions, since June 2024' },
     { label: 'Education', value: 'Bachelor of Computer Applications (BCA)', note: 'Punjab University, 2020 – 2023, 77%' },
   ],
@@ -57,8 +57,8 @@ export const ABOUT = {
 
 export const SKILLS = {
   title: 'The tools I reach for',
-  stackTitle: 'React first, and the rest of the stack when it counts',
-  lead: 'I spend most days in React, JavaScript and TypeScript. Around that I write MERN backends and connect apps to n8n and LLMs.',
+  stackTitle: 'Full-stack MERN, with AI built in',
+  lead: 'I build with MongoDB, Express, React and Node.js, then add AI where it helps: LLM integrations, RAG and n8n automation.',
   // giant rows that stream past behind Gojo
   rows: [
     'React.js  TypeScript  Next.js  Redux Toolkit  Tailwind CSS ',
@@ -70,34 +70,34 @@ export const SKILLS = {
 export const SKILL_GROUPS = [
   {
     title: 'Frontend',
-    description: 'Primary engineering focus: UI architecture, state, and responsive web apps.',
+    description: 'UI architecture, state management and responsive web apps.',
     items: ['React.js', 'JavaScript', 'TypeScript', 'Next.js', 'Redux Toolkit', 'Tailwind CSS', 'Ant Design', 'Material UI', 'Gatsby', 'SCSS / SASS', 'React Hook Form', 'Formik', 'Yup'],
   },
   {
     title: 'Backend',
-    description: 'In-house APIs, authentication, live messaging, and data modeling.',
+    description: 'Authentication, live messaging and data modeling.',
     items: ['Node.js', 'Express.js', 'MongoDB', 'REST APIs', 'JWT Authentication', 'Socket.IO'],
   },
   {
     title: 'AI & Automation',
-    description: 'Workflow automation in production and internal AI exploration.',
+    description: 'n8n workflows running in production, plus hands-on learning with RAG, MCP and agents.',
     items: ['n8n', 'LLM Integrations', 'RAG', 'MCP', 'AI Agents', 'Tool Calling'],
   },
   {
     title: 'Tools & Platforms',
-    description: 'Version control, deployment, issue tracking, and auditing.',
+    description: 'Version control, deployment, issue tracking and performance audits.',
     items: ['Git', 'GitHub', 'Jira', 'Vercel', 'Netlify', 'Lighthouse', 'Mantis'],
   },
   {
     title: 'Core Practices',
-    description: 'Applied across client and internal web projects.',
+    description: 'What I bring to every web project.',
     items: ['Responsive Web Development', 'Performance Optimization', 'SEO', 'Payment Gateway Integration'],
   },
 ]
 
 export const EXPERIENCE_INTRO = {
   title: 'Where I\u00a0learned to\u00a0ship',
-  lead: 'Two teams so far, remote and on-site. I have built client apps, in-house services and the automations that keep them moving.',
+  lead: 'Two teams so far, remote and on-site. I have worked on client apps, backend services and automation workflows.',
 }
 
 export const EXPERIENCE = [
@@ -105,10 +105,10 @@ export const EXPERIENCE = [
     role: 'Associate Web Developer',
     company: 'Webspero Solutions',
     period: 'June 2024 – Present',
-    summary: 'Leading frontend implementation across client web applications while contributing to in-house MERN backend services, payment flows, SEO optimization, and n8n/AI automation.',
+    summary: 'Leading frontend implementation across client web applications, while contributing to MERN backend services, payment flows, SEO and n8n/AI automation.',
     points: [
       'Develop and maintain responsive web applications primarily using React.js, with hands-on Next.js and Gatsby across client projects.',
-      'Contribute to Node.js, Express.js and MongoDB backend work: authentication, APIs, database operations and integrations for an in-house project.',
+      'Contribute to Node.js, Express.js and MongoDB backend work: authentication, APIs, database operations and integrations.',
       'Implement frontend payment flows for Razorpay and Bitcoin, including payment UI, API integration and success/failure handling.',
       'Work on SEO and Lighthouse-based performance optimization.',
       'Build n8n automation workflows involving email, Slack, spreadsheets, APIs and LLM-based responses.',
@@ -132,48 +132,60 @@ export const EXPERIENCE = [
 
 export const PROJECT_FILTERS = ['All', 'Client / Professional', 'Personal Project', 'AI & Automation']
 
+// `link` (optional) shows a "live site" link; `note` (optional) explains why there isn't one.
 export const PROJECTS = [
+  {
+    title: 'RAG Architecture in 3D', kind: 'Personal Project', badge: '3D Interactive Explainer', role: 'Personal project',
+    desc: 'Interactive website that shows developers how retrieval-augmented generation works. As you scroll, a 3D model follows the data from a PDF to a cited answer.',
+    points: [
+      'Covers text extraction, chunking, embeddings, Pinecone storage, an AI guard, similarity search and answer generation with Gemini.',
+      'Each stage shows its input and output, Next.js example code and a common mistake.',
+      'Ends with the full model to explore and sample questions to replay.',
+    ],
+    tags: ['React', 'TypeScript', 'Three.js (React Three Fiber)', 'Tailwind CSS', 'Vite'],
+    link: 'https://rag-explainer-six.vercel.app/',
+  },
   {
     title: 'PrizePump', kind: 'Client / Professional', badge: 'Auth & Payment Flows', role: 'Frontend Developer',
     desc: 'React-based web application featuring user authentication, REST API connectivity, and multi-method checkout.',
     points: ['Developed major portions of the frontend.', 'Implemented auth, REST integrations and Razorpay + Bitcoin payment flows with transaction states.'],
     tags: ['React.js', 'JavaScript', 'REST APIs', 'Razorpay', 'Bitcoin Payments'],
-    note: 'Client project: live link & screenshots withheld pending permission.',
+    note: 'Client project, so the live link is not shared publicly.',
   },
   {
     title: 'Node Talk', kind: 'Personal Project', badge: 'MERN + Socket.IO', role: 'MERN Stack Developer',
     desc: 'Live chat application built end-to-end on the MERN stack with instant bi-directional messaging via Socket.IO.',
     points: ['Built the chat with MERN and Socket.IO.', 'JWT auth, Bcrypt.js hashing, MongoDB data and Avatar API integration.'],
     tags: ['MongoDB', 'Express.js', 'React.js', 'Node.js', 'Socket.IO', 'JWT'],
-    note: 'Repository & live demo URL pending verification.',
+    note: 'The repository and demo are not public yet.',
   },
   {
     title: 'VillaWay', kind: 'Client / Professional', badge: 'SEO & Lighthouse', role: 'Frontend / SEO & Performance',
     desc: 'Client web experience focused on responsive UI delivery, search optimization, and Core Web Vitals performance.',
     points: ['Contributed to frontend development and SEO requirements.', 'Used Lighthouse to improve loading performance and UX.'],
     tags: ['React.js', 'HTML5', 'CSS3', 'SEO', 'Lighthouse'],
-    note: 'Client project: live link & screenshots withheld pending permission.',
+    note: 'Client project, so the live link is not shared publicly.',
   },
   {
     title: 'Vibras', kind: 'Client / Professional', badge: 'Frontend Architecture', role: 'Frontend Developer',
     desc: 'Iterative frontend page delivery and feature enhancements built cleanly inside an existing client codebase.',
     points: ['Developed pages, feature updates and client-requested changes within an existing codebase.'],
     tags: ['React.js', 'JavaScript', 'CSS3', 'REST APIs'],
-    note: 'Client project: live link & screenshots withheld pending permission.',
+    note: 'Client project, so the live link is not shared publicly.',
   },
   {
     title: 'n8n Automation Projects', kind: 'AI & Automation', badge: 'n8n Pipeline', role: 'Automation / AI Workflows',
     desc: 'Automated operational pipelines orchestrating messaging tools, spreadsheets, external APIs, and LLM responses.',
     points: ['Workflows connecting email, Slack, spreadsheets, APIs and LLM services to automate manual processes.'],
     tags: ['n8n', 'LLM Integrations', 'REST APIs', 'Slack', 'Email', 'Spreadsheets'],
-    note: 'Internal workflow architecture: abstract diagram preview shown.',
+    note: 'Internal work, so the workflows are not public.',
   },
   {
     title: 'RAG Document Chat', kind: 'AI & Automation', badge: 'RAG Retrieval Flow', role: 'Internal Learning Project',
     desc: 'Practical retrieval-augmented generation application for querying uploaded documents with grounded AI answers.',
     points: ['Document ingestion, retrieval and AI-generated responses.'],
     tags: ['RAG', 'LLM Integrations', 'Generative AI', 'Document Retrieval'],
-    note: 'Internal learning project: architecture preview shown.',
+    note: 'Internal learning project, so there is no public demo.',
   },
 ]
 

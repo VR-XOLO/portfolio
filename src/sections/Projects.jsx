@@ -23,7 +23,14 @@ function Project({ p, open, onToggle }) {
             ))}
           </ul>
           <p className="built-with">{p.role}. Built with {p.tags.join(', ')}.</p>
-          <p className="note">{p.note}</p>
+          {p.note && <p className="note">{p.note}</p>}
+          {p.link && (
+            <p className="project-link">
+              <a href={p.link} target="_blank" rel="noreferrer" className="text-link" aria-label={`View ${p.title} live site (opens in a new tab)`}>
+                View live site
+              </a>
+            </p>
+          )}
         </div>
       </div>
     </li>
