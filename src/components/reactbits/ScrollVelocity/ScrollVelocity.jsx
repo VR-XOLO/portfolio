@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import {
   motion,
   useAnimationFrame,
+  useInView,
   useMotionValue,
   useReducedMotion,
   useScroll,
@@ -105,13 +106,17 @@ function VelocityText({
     return `${wrap(-copyWidth, 0, v)}px`;
   });
 
+  // local addition: rest while off screen
+  const rowRef = useRef(null);
+  const inView = useInView(rowRef, { margin: '100px 0px' });
+
   const directionFactor = useRef(1);
   const pace = useRef(1);
   const fling = useRef(0);
   const drag = useRef({ active: false, pointerId: -1, lastX: 0, lastTime: 0, velocity: 0, travel: 0 });
 
   useAnimationFrame((t, delta) => {
-    if (reduceMotion) return;
+    if (reduceMotion || !inView) return;
 
     const grab = drag.current;
     const seconds = Math.min(delta, 64) / 1000;
@@ -231,6 +236,7 @@ function VelocityText({
 
   return (
     <div
+      ref={rowRef}
       className={parallaxClassName}
       style={{
         ...(draggable ? { cursor: 'grab', userSelect: 'none', WebkitUserSelect: 'none', touchAction: 'pan-y' } : {}),

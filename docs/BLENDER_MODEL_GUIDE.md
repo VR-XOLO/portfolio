@@ -1,5 +1,7 @@
 # Blender → Portfolio: putting your own 3D character on the site
 
+> **Note:** sections 6 and 8 describe the earlier setup, where each pose was a separate file swapped with a burst. The site now uses one rigged model (`public/models/gojo-rig.glb`) built by `scripts/build-rig.mjs`; see the README. Sections 1–5 still apply to preparing a new character.
+
 This guide takes you from "I have no model" to "my character moves through the portfolio as I scroll".
 The site already does everything after the export: you only need a `.glb` file and two lines in `src/config.js`.
 

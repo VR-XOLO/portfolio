@@ -9,26 +9,34 @@ npm run dev
 
 ## Stack
 
-React Three Fiber (Three.js), GSAP ScrollTrigger, Lenis smooth scroll, `motion` (Framer Motion), and [React Bits](https://reactbits.dev) components copied into `src/components/reactbits/`: Galaxy, PillNav, SplitText, BlurText, TextType, DecryptedText, ShinyText, GradientText, RotatingText, CountUp, ScrollVelocity, LogoLoop, MagicBento, SpotlightCard, ElectricBorder, GlareHover, StarBorder, Magnet, AnimatedContent, ClickSpark.
+React Three Fiber (Three.js), GSAP ScrollTrigger, Lenis smooth scroll, and the ScrollVelocity, Galaxy, ElectricBorder and ClickSpark components from [React Bits](https://reactbits.dev). Other React Bits components are still in `src/components/reactbits/` but are not used by the page.
+
+## Look
+
+A dark studio: the page is neutral (`src/index.css`), and the colour comes from the 3D lighting and the energy Gojo is holding. Headings are General Sans (Fontshare) in tight capitals and text is Quicksand (Google Fonts). The logo files are `public/logo*.svg`, `logo.png`, `favicon.svg` and `apple-touch-icon.png`; the nav draws the same mark from `src/sections/ui.jsx`. Anything passed as a section's `backdrop` renders behind the 3D canvas, so he stands in front of it.
 
 ## How it works
 
 | Piece | File | Role |
 |---|---|---|
-| Content + choreography | `src/config.js` | All text, links and projects; `POSES` (pose models + hand anchors); `STOPS` (pose, position, technique per section) |
+| Content + choreography | `src/config.js` | All text, links and projects; `STOPS` (pose, position, technique per section) |
 | Scroll wiring | `src/App.jsx` | Each `[data-stop]` element scrubs Gojo toward its stop, and becomes the active stop at mid-screen |
 | Shared state | `src/three/rig.js` | Plain object written by GSAP, read every frame by the 3D scene |
-| Character | `src/three/Gojo.jsx` | Loads the 3 static poses and swaps them with a burst (shrink → flash → spring back) |
-| Techniques | `src/three/Effects.jsx` | Aura, Red, Blue, Infinity, Lightning, Hollow Purple, Domain Expansion, Sparks, Burst |
+| Character | `src/three/Gojo.jsx` | One rigged model. Every pose has an eased weight and the skeleton is the blend; breathing, looking at the cursor and waving are layered on top |
+| Legs | `src/three/legs.js` | Foot placement and knee IK: a stance per section (`legs` in `STOPS`: relaxed, braced or hover), weight shifts, and steps while he travels |
+| Materials | `src/three/materials.js` | One physically based shader for cloth, skin, hair and leather |
+| Lighting | `src/three/Scene.jsx` | Key light with shadows, two rim lights, one light in the section's colour |
+| Techniques | `src/three/Effects.jsx` | Energy orb (red, blue, purple…), lightning, Infinity barrier, Domain Expansion, sparks, arrival shockwave. The star field is `GalaxyBg` in `src/App.jsx` |
 | Sections | `src/sections/*.jsx` | Hero, About, Skills (+ Stack), Experience, Projects, AI & Automation, Contact |
 
-The original pose files are in `design-ref/`. The web copies in `public/models/` are meshopt-compressed (1.6 MB → 350 KB each):
+### The model
 
-```powershell
-npx @gltf-transform/cli optimize design-ref/Gojo-Wave.glb public/models/gojo-wave.glb --compress meshopt --simplify false --texture-compress false
+`public/models/gojo-rig.glb` is generated from the three static sculpts next to it (`gojo-wave`, `gojo-point`, `gojo-present`). The site only loads the rig; the sculpts are its source. To rebuild:
+
 ```
-
-Adding poses, hand anchors and stops: see [docs/BLENDER_MODEL_GUIDE.md](docs/BLENDER_MODEL_GUIDE.md).
+npm i --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
+node scripts/build-rig.mjs
+```
 
 ## To do before going live
 

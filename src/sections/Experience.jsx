@@ -1,61 +1,41 @@
-import { motion } from 'motion/react'
 import ElectricBorder from '../components/reactbits/ElectricBorder/ElectricBorder'
-import SpotlightCard from '../components/reactbits/SpotlightCard/SpotlightCard'
-import { EXPERIENCE } from '../config'
-import { Section, Heading, Tags } from './ui'
+import { EXPERIENCE, EXPERIENCE_INTRO } from '../config'
+import { Section, Heading } from './ui'
 
 function Job({ job }) {
-  const body = (
-    <SpotlightCard className="panel job" spotlightColor={job.current ? '#38bdf8' : '#818cf8'} intensity={0.16}>
-      <div className="panel-top">
-        <span className="kicker">{job.period}</span>
-        {job.current && <span className="live">Current</span>}
-      </div>
-      <h3>{job.role}</h3>
-      <p className="company">{job.company}</p>
-      <p className="muted">{job.summary}</p>
+  return (
+    <>
+      <h3>{job.company}</h3>
+      <p className="job-role">{job.role}, {job.period}</p>
+      <p>{job.summary}</p>
       <ul className="points">
         {job.points.map((p) => (
-          <li key={p.slice(0, 24)}>{p}</li>
+          <li key={p}>{p}</li>
         ))}
       </ul>
-      <Tags items={job.tags} small />
-    </SpotlightCard>
-  )
-  return (
-    <motion.li
-      className="timeline-item"
-      initial={{ opacity: 0, x: -50, filter: 'blur(8px)' }}
-      whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <span className={`timeline-dot${job.current ? ' on' : ''}`} />
-      {job.current ? (
-        <ElectricBorder color="#7dd3fc" speed={0.8} chaos={0.4} thickness={1.5} borderRadius={20} glow={0.5}>
-          {body}
-        </ElectricBorder>
-      ) : (
-        body
-      )}
-    </motion.li>
+      <p className="built-with">Built with {job.tags.join(', ')}</p>
+    </>
   )
 }
 
+// The current job is wrapped in live lightning, matching what Gojo throws at it.
 export default function Experience() {
   return (
-    <Section id="experience" align="left" index="03">
-      <Heading
-       
-        title="Professional timeline"
-        lead="2+ years of professional software development experience building client applications, in-house full-stack services, and workflow automations."
-      />
-      <ol className="timeline">
-        {EXPERIENCE.map((job) => (
-          <Job key={job.company} job={job} />
+    <Section id="experience">
+      <Heading title={EXPERIENCE_INTRO.title} lead={EXPERIENCE_INTRO.lead} />
+      <ol className="jobs">
+        {EXPERIENCE.map((job, i) => (
+          <li key={job.company}>
+            {i === 0 ? (
+              <ElectricBorder className="job-current" color="#7dd3fc" speed={0.8} chaos={0.4} thickness={1.5} borderRadius={14} glow={0.5}>
+                <div className="job-current-body"><Job job={job} /></div>
+              </ElectricBorder>
+            ) : (
+              <Job job={job} />
+            )}
+          </li>
         ))}
       </ol>
-      <p className="muted small">Chandigarh, India · Remote & On-site</p>
     </Section>
   )
 }

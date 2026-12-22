@@ -1,71 +1,58 @@
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
-import SpotlightCard from '../components/reactbits/SpotlightCard/SpotlightCard'
-import GlareHover from '../components/reactbits/GlareHover/GlareHover'
 import { PROJECTS, PROJECT_FILTERS } from '../config'
-import { Section, Heading, Tags } from './ui'
+import { Section, Heading } from './ui'
 
-function ProjectCard({ p }) {
+// One row per project. Opening a row shows its details; hovering a row makes
+// Gojo turn and aim Hollow Purple at it (see the pointer handler in App.jsx).
+function Project({ p, open, onToggle }) {
+  const id = `project-${p.title.toLowerCase().replace(/\W+/g, '-')}`
   return (
-    <motion.article
-      layout
-      className="project"
-      style={{ '--c': p.color }}
-      initial={{ opacity: 0, y: 40, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-      transition={{ type: 'spring', stiffness: 220, damping: 24 }}
-    >
-      <SpotlightCard className="panel project-card" spotlightColor={p.color} intensity={0.2}>
-        <GlareHover background="transparent" borderRadius="14px" glareColor="#ffffff" glareOpacity={0.25} className="project-visual">
-          <div className="visual">
-            <span className="visual-badge">{p.badge}</span>
-            <span className="visual-title">{p.title}</span>
-          </div>
-        </GlareHover>
-        <div className="panel-top">
-          <span className="kicker">{p.kind}</span>
+    <li className={`project${open ? ' is-open' : ''}`}>
+      <h3>
+        <button aria-expanded={open} aria-controls={id} onClick={onToggle}>
+          <span className="project-title">{p.title}</span>
+          <span className="project-kind">{p.badge}</span>
+        </button>
+      </h3>
+      <div id={id} className="project-body" inert={!open}>
+        <div>
+          <p className="project-desc">{p.desc}</p>
+          <ul className="points">
+            {p.points.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+          <p className="built-with">{p.role}. Built with {p.tags.join(', ')}.</p>
+          <p className="note">{p.note}</p>
         </div>
-        <h3>{p.title}</h3>
-        <p className="role">Role: {p.role}</p>
-        <p className="muted">{p.desc}</p>
-        <ul className="points">
-          {p.points.map((x) => (
-            <li key={x.slice(0, 20)}>{x}</li>
-          ))}
-        </ul>
-        <Tags items={p.tags} small />
-        <p className="note">{p.note}</p>
-      </SpotlightCard>
-    </motion.article>
+      </div>
+    </li>
   )
 }
 
 export default function Projects() {
   const [filter, setFilter] = useState('All')
+  const [open, setOpen] = useState(PROJECTS[0].title)
   const list = PROJECTS.filter((p) => filter === 'All' || p.kind === filter)
+
+  const choose = (f) => {
+    setFilter(f)
+    setOpen(PROJECTS.find((p) => f === 'All' || p.kind === f)?.title)
+  }
+
   return (
-    <Section id="projects" align="right" index="04" className="projects">
-      <Heading
-       
-        title="Selected work & contributions"
-        lead="Client builds, personal projects and AI automation work: filter to explore."
-      />
-      <div className="filters" role="tablist">
+    <Section id="projects" align="right">
+      <Heading title="Selected work and contributions" />
+      <div className="choices" role="group" aria-label="Filter projects">
         {PROJECT_FILTERS.map((f) => (
-          <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
-            {filter === f && <motion.span layoutId="filter-pill" className="filter-pill" />}
-            <span>{f}</span>
-          </button>
+          <button key={f} aria-pressed={filter === f} onClick={() => choose(f)}>{f}</button>
         ))}
       </div>
-      <motion.div layout className="project-grid">
-        <AnimatePresence mode="popLayout">
-          {list.map((p) => (
-            <ProjectCard key={p.title} p={p} />
-          ))}
-        </AnimatePresence>
-      </motion.div>
+      <ul className="projects-list">
+        {list.map((p) => (
+          <Project key={p.title} p={p} open={open === p.title} onToggle={() => setOpen(open === p.title ? null : p.title)} />
+        ))}
+      </ul>
     </Section>
   )
 }
