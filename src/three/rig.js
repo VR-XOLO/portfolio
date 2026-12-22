@@ -25,6 +25,9 @@ export const rig = {
   speed: 0, // sideways travel in body units per second, drives his stride
   raised: 0, // how far the active arm is up (0–1)
   orb: 0, // strength of the energy in his hand (0–1)
+  // Hollow Purple: the core only exists once Red and Blue have met (see Fusion)
+  core: 1, // how much of the orb is there (0–1), always 1 for the other techniques
+  fusions: 0, // goes up by one at every collision
   reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   // hovered card (screen NDC) → Gojo turns to it and his technique reaches toward it
   focus: { active: false, x: 0, y: 0 },
@@ -36,6 +39,9 @@ export const rig = {
 }
 
 if (import.meta.env.DEV) window.__rig = rig // handy for debugging in the console
+// Editing config.js or this file would hot-swap `rig` for a blank one that nobody
+// marks as ready, and Gojo would vanish: reload the page instead (dev only).
+if (import.meta.hot) import.meta.hot.accept(() => window.location.reload())
 
 export const currentStop = () => STOPS[rig.shown] ?? first
 

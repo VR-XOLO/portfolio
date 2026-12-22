@@ -8,6 +8,10 @@ import Gojo from './Gojo'
 
 const { damp, clamp } = THREE.MathUtils
 
+// Gojo stays hidden until his shaders are compiled, but never waits longer than
+// this (ms): on some devices the browser never reports that they are done.
+const MAX_COMPILE = 2500
+
 // Moves Gojo toward the values ScrollTrigger writes into `rig`, leans slightly
 // into the motion, and adapts his position to the screen size.
 function GojoRig() {
@@ -30,8 +34,13 @@ function GojoRig() {
     g.visible = true
     const compiled = gl.compileAsync(scene, camera)
     g.visible = was
-    compiled.catch(() => {}).then(() => { if (alive) warm.current = 3 })
-    return () => { alive = false }
+    const show = () => {
+      clearTimeout(timer)
+      if (alive && !rig.ready && !warm.current) warm.current = 3
+    }
+    const timer = setTimeout(show, MAX_COMPILE)
+    compiled.then(show, show)
+    return () => { alive = false; clearTimeout(timer) }
   }, [gl, scene, camera])
 
   useFrame(({ clock }, delta) => {

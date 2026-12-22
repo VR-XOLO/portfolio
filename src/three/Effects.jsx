@@ -75,7 +75,7 @@ const DOMAIN_FRAGMENT = /* glsl */ `
 export function EnergyOrb({ hand }) {
   const g = useRef()
   const light = useRef()
-  const state = useRef({ k: 0, size: 0.07, speed: 1, clock: 0, pulse: 0, last: -1 })
+  const state = useRef({ k: 0, size: 0.07, speed: 1, clock: 0, pulse: 0, last: -1, fusions: 0 })
   const target = useMemo(() => new THREE.Color(), [])
   const material = useMemo(() => new THREE.ShaderMaterial({
     ...additive, vertexShader: VERTEX, fragmentShader: ORB_FRAGMENT,
@@ -95,17 +95,19 @@ export function EnergyOrb({ hand }) {
       uniforms.uColor.value.lerp(target.set(orb.color), 1 - Math.exp(-3.5 * dt))
     }
     if (rig.reactAt !== s.last) { s.last = rig.reactAt; s.pulse = 1 }
+    if (rig.fusions !== s.fusions) { s.fusions = rig.fusions; s.pulse = 1.6 } // Purple is born in a flash
     s.pulse = damp(s.pulse, 0, 3, dt)
+    const k = s.k * rig.core
     s.clock += dt * s.speed
     uniforms.uTime.value = s.clock
-    uniforms.uK.value = s.k
-    g.current.visible = s.k > 0.01
+    uniforms.uK.value = k
+    g.current.visible = k > 0.01
     g.current.position.copy(hand.current)
-    g.current.scale.setScalar(s.size * (0.4 + 0.6 * s.k) * (1 + s.pulse * 0.35) * 9)
+    g.current.scale.setScalar(s.size * (0.4 + 0.6 * k) * (1 + s.pulse * 0.35) * 9)
     g.current.parent.getWorldQuaternion(g.current.quaternion).invert().multiply(camera.quaternion)
     light.current.position.copy(hand.current).add({ x: 0, y: 0, z: 0.12 })
     light.current.color.copy(uniforms.uColor.value)
-    light.current.intensity = s.k * (1.1 + s.size * 9) * (1 + s.pulse + Math.sin(s.clock * 5) * 0.05)
+    light.current.intensity = k * (1.1 + s.size * 9) * (1 + s.pulse + Math.sin(s.clock * 5) * 0.05)
   })
   return (
     <>
@@ -346,10 +348,15 @@ export function Swirl({ hand }) {
   )
 }
 
-// ── hollow purple: Red and Blue spiral in and feed the purple core
+// ── hollow purple: Red and Blue spiral in and collide; only then is Purple born.
+// It holds for a while, fades, and the two start over. (seconds)
+const FUSE_HIT = 1.9
+const FUSE_FADE = 6.2
+const FUSE_LOOP = 7
 export function Fusion({ hand }) {
   const g = useRef()
   const k = useStrength(['purple'])
+  const clock = useRef(0)
   const mats = useMemo(() => ['#ff2a3d', '#2f7bff'].map((c) => new THREE.ShaderMaterial({
     ...additive, vertexShader: VERTEX, uniforms: { uK: { value: 0 }, uColor: { value: new THREE.Color(c) } },
     fragmentShader: `varying vec2 vP; uniform float uK; uniform vec3 uColor; void main() {
@@ -358,19 +365,34 @@ export function Fusion({ hand }) {
       #include <colorspace_fragment>
     }`,
   })), [])
-  useFrame((s) => {
-    const t = rig.reducedMotion ? 0.8 : s.clock.elapsedTime
-    const v = k.current * rig.orb
+  useFrame((_, dt) => {
+    const purple = currentStop().action === 'purple'
+    if (!purple || rig.reducedMotion) {
+      // other techniques own the orb; reduced motion shows the finished Purple
+      clock.current = 0
+      rig.core = 1
+      g.current.visible = false
+      return
+    }
+    const before = clock.current
+    if (rig.raised > 0.8) clock.current += Math.min(dt, 0.05) // starts once his hand is up
+    if (before < FUSE_HIT && clock.current >= FUSE_HIT) rig.fusions++
+    if (clock.current >= FUSE_LOOP) clock.current -= FUSE_LOOP
+    const t = clock.current
+    const born = t >= FUSE_HIT && t < FUSE_FADE
+    rig.core = damp(rig.core, born ? 1 : 0, born ? 16 : 9, dt)
+
+    const v = k.current * rig.orb * THREE.MathUtils.smoothstep(t, 0, 0.35) * (1 - THREE.MathUtils.smoothstep(t, FUSE_HIT, FUSE_HIT + 0.12))
     g.current.visible = v > 0.02
     g.current.position.copy(hand.current)
-    const p = (t % 3) / 3
-    const pull = THREE.MathUtils.smoothstep(p, 0.05, 0.8)
+    // they fall toward each other, faster and faster
+    const pull = Math.min(t / FUSE_HIT, 1) ** 2.4
     const radius = 0.3 * (1 - pull)
     const a = t * 2.4 + pull * 5
     g.current.children.forEach((m, i) => {
       const d = i ? -1 : 1
       m.position.set(Math.cos(a) * radius * d, Math.sin(a) * radius * 0.65 * d, Math.sin(a) * radius * 0.4 * d)
-      mats[i].uniforms.uK.value = v * THREE.MathUtils.smoothstep(p, 0, 0.12) * (1 - THREE.MathUtils.smoothstep(p, 0.78, 0.86))
+      mats[i].uniforms.uK.value = v
     })
   })
   return (
