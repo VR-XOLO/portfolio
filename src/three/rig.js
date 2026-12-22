@@ -13,10 +13,19 @@ export const rig = {
   hue: first.hue,
   // discrete: index of the stop currently on screen (decides pose + action)
   stop: 0,
+  shown: 0, // the stop the 3D scene is showing (lags `stop` only while it fades, see Scene.jsx)
+  goal: null, // during a nav jump: the stop he heads straight for
   pointerX: 0,
   pointerY: 0,
-  // set when the intro loader has closed → Gojo teleports in
+  // set when the intro loader has closed → Gojo appears
   loaderDone: false,
+  introSkipped: false, // already seen in this browser session
+  // set when his shaders are compiled and he can appear without a hitch
+  ready: false,
+  speed: 0, // sideways travel in body units per second, drives his stride
+  raised: 0, // how far the active arm is up (0–1)
+  orb: 0, // strength of the energy in his hand (0–1)
+  reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   // hovered card (screen NDC) → Gojo turns to it and his technique reaches toward it
   focus: { active: false, x: 0, y: 0 },
   focusWorldX: 0,
@@ -28,15 +37,48 @@ export const rig = {
 
 if (import.meta.env.DEV) window.__rig = rig // handy for debugging in the console
 
-export const currentStop = () => STOPS[rig.stop] ?? first
+export const currentStop = () => STOPS[rig.shown] ?? first
 
 // Tiny store for the active stop, so only components that care (nav, galaxy)
 // re-render when the section changes — not the whole page.
 const listeners = new Set()
-export function setStop(i) {
+let latest = 0 // the section actually on screen
+let holding = 0 // timer id while a nav jump is under way
+let goalTimer = 0
+function apply(i) {
   if (rig.stop === i) return
   rig.stop = i
+  if (!rig.reducedMotion) rig.shown = i
   listeners.forEach((l) => l())
 }
+export function setStop(i) {
+  latest = i
+  if (holding) return
+  if (rig.goal && rig.goal !== STOPS[i]) rig.goal = null
+  apply(i)
+}
+
+// A nav jump scrolls past every section in between. Only the destination may
+// become active, and Gojo goes straight there. `ms` = length of the scroll.
+const SCRUB = 1200 // ScrollTrigger's smoothing needs this long to catch up
+export function jumpTo(id, ms) {
+  const i = STOPS.findIndex((s) => s.id === id)
+  if (i < 0) return
+  clearTimeout(holding)
+  clearTimeout(goalTimer)
+  rig.goal = STOPS[i]
+  apply(i)
+  holding = setTimeout(endJump, ms + 150)
+  goalTimer = setTimeout(() => { rig.goal = null }, ms + SCRUB)
+}
+function endJump() {
+  clearTimeout(holding)
+  holding = 0
+  setStop(latest)
+}
+// the visitor takes over mid-jump
+const interrupt = () => { if (holding) endJump() }
+window.addEventListener('wheel', interrupt, { passive: true })
+window.addEventListener('touchmove', interrupt, { passive: true })
 const subscribe = (l) => (listeners.add(l), () => listeners.delete(l))
 export const useStop = () => useSyncExternalStore(subscribe, () => rig.stop)

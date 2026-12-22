@@ -376,6 +376,10 @@ const Galaxy = ({
     const pointer = { x: 0.5, y: 0.5, inside: false };
     const state = {
       time: 0,
+      // local addition: these ease toward their settings, so a change never snaps
+      hue: settingsRef.current.hueShift,
+      speed: settingsRef.current.speed,
+      glow: settingsRef.current.glowIntensity,
       gloss: 0,
       depth: 0,
       angle: 0,
@@ -412,12 +416,12 @@ const Galaxy = ({
       gl.uniform1f(u.uGloss, state.gloss);
       gl.uniform1f(u.uDepth, state.depth);
       gl.uniform1f(u.uDensity, s.density);
-      gl.uniform1f(u.uHueShift, s.hueShift);
-      gl.uniform1f(u.uSpeed, s.speed);
+      gl.uniform1f(u.uHueShift, state.hue);
+      gl.uniform1f(u.uSpeed, 1); // already part of state.time
       gl.uniform2f(u.uMouse, state.mx, state.my);
       const stretch = 1 + state.boost * 5;
-      gl.uniform1f(u.uStarGlow, (0.05 * s.glowIntensity * s.starSize) / Math.pow(stretch, 0.6));
-      gl.uniform1f(u.uFlareGain, s.glowIntensity * s.flareIntensity);
+      gl.uniform1f(u.uStarGlow, (0.05 * state.glow * s.starSize) / Math.pow(stretch, 0.6));
+      gl.uniform1f(u.uFlareGain, state.glow * s.flareIntensity);
       gl.uniform1f(u.uSquash, 1 - 1 / (stretch * stretch));
       gl.uniform1f(u.uSaturation, s.saturation);
       gl.uniform1f(u.uMouseRepulsion, s.mouseRepulsion ? 1 : 0);
@@ -457,9 +461,13 @@ const Galaxy = ({
         state.reveal = 1;
       }
       const flight = (s.starSpeed / 10) * (s.reverse ? -1 : 1);
-      state.time += dt * motion;
+      const settle = motion ? 1 - Math.exp(-dt * 2.5) : 1;
+      state.hue += (s.hueShift - state.hue) * settle;
+      state.speed += (s.speed - state.speed) * settle;
+      state.glow += (s.glowIntensity - state.glow) * settle;
+      state.time += dt * motion * state.speed;
       state.gloss += dt * flight * motion;
-      state.depth += dt * flight * s.speed * motion * (1 + state.boost * 14);
+      state.depth += dt * flight * state.speed * motion * (1 + state.boost * 14);
       state.angle += dt * s.rotationSpeed * motion;
       state.boost *= Math.exp(-dt * 1.3);
       if (state.boost < 0.001) state.boost = 0;

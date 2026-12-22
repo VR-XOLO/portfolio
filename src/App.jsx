@@ -30,6 +30,7 @@ export default function App() {
 
   // Smooth scrolling (Lenis) driven by GSAP's ticker so ScrollTrigger stays in sync
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const lenis = new Lenis({ lerp: 0.09 })
     lenis.on('scroll', ScrollTrigger.update)
     const raf = (time) => lenis.raf(time * 1000)
@@ -39,6 +40,7 @@ export default function App() {
     return () => {
       gsap.ticker.remove(raf)
       lenis.destroy()
+      window.__lenis = undefined
     }
   }, [])
 
@@ -46,8 +48,8 @@ export default function App() {
     const onMove = (e) => {
       rig.pointerX = (e.clientX / window.innerWidth) * 2 - 1
       rig.pointerY = (e.clientY / window.innerHeight) * 2 - 1
-      // hovering a card: Gojo turns to it and his technique reaches toward it
-      const card = e.target.closest?.('.panel, .magic-bento__card')
+      // hovering a project: Gojo turns to it and his technique reaches toward it
+      const card = e.target.closest?.('.project')
       rig.focus.active = !!card
       if (card) {
         const r = card.getBoundingClientRect()
@@ -70,7 +72,8 @@ export default function App() {
       els.forEach((el) => {
         const i = STOPS.findIndex((s) => s.id === el.dataset.stop)
         if (i < 0) return console.warn('[stops] no STOPS entry for', el.dataset.stop)
-        if (i > 0) {
+        // reduced motion: no flight, Scene.jsx fades him over to the next place
+        if (i > 0 && !rig.reducedMotion) {
           gsap.fromTo(rig, pick(STOPS[i - 1]), {
             ...pick(STOPS[i]),
             ease: 'power1.inOut',
@@ -88,12 +91,14 @@ export default function App() {
         })
       })
 
-      gsap.utils.toArray('.section-index').forEach((el) => {
-        gsap.fromTo(el, { yPercent: 35 }, {
-          yPercent: -35, ease: 'none',
-          scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true },
-        })
+      // opening or filtering projects changes the page height: re-measure the stops
+      let t
+      const ro = new ResizeObserver(() => {
+        clearTimeout(t)
+        t = setTimeout(() => ScrollTrigger.refresh(), 150)
       })
+      ro.observe(main.current)
+      return () => (clearTimeout(t), ro.disconnect())
     },
     { scope: main },
   )
@@ -141,6 +146,7 @@ function GalaxyBg() {
         layers={2}
         maxFps={30}
         mouseInteraction={false}
+        disableAnimation={rig.reducedMotion}
       />
     </div>
   )

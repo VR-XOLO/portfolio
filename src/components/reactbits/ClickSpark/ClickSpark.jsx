@@ -353,12 +353,7 @@ const ClickSpark = forwardRef(
 
       const onClick = event => {
         if ('pointerType' in event && event.pointerType === 'mouse') return;
-        if (event.detail === 0) {
-          const target = event.target instanceof Element ? event.target : root;
-          const rect = target.getBoundingClientRect();
-          spawn(rect.left + rect.width / 2, rect.top + rect.height / 2);
-          return;
-        }
+        if (event.detail === 0) return; // local change: no sparks for keyboard presses
         const recent =
           performance.now() - lastPress.time < 700 &&
           Math.hypot(event.clientX - lastPress.x, event.clientY - lastPress.y) < 12;

@@ -1,362 +1,452 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
-import { rig, currentStop } from './rig'
+import { currentStop, rig } from './rig'
 
-// Energy effects ("techniques"). Every effect is always mounted; each frame it
-// fades its own intensity toward 1 when the current stop asks for it, else 0,
-// so switching sections blends one technique out and the next one in.
-// All positions are in the model's local space (feet = origin, ~1.9 tall), so
-// effects follow Gojo's position, scale and mirroring automatically.
+// Energy effects ("techniques"). Everything stays mounted and eases its own
+// strength, colour and size toward what the current stop asks for, so one
+// technique turns into the next instead of being swapped.
+const { damp } = THREE.MathUtils
 
-const damp = THREE.MathUtils.damp
-const color = new THREE.Color()
-
-let glowTexture
-function getGlowTexture() {
-  if (glowTexture) return glowTexture
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const g = c.getContext('2d')
-  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-  grd.addColorStop(0, 'rgba(255,255,255,1)')
-  grd.addColorStop(0.2, 'rgba(255,255,255,0.75)')
-  grd.addColorStop(0.5, 'rgba(255,255,255,0.18)')
-  grd.addColorStop(1, 'rgba(255,255,255,0)')
-  g.fillStyle = grd
-  g.fillRect(0, 0, 128, 128)
-  glowTexture = new THREE.CanvasTexture(c)
-  return glowTexture
+// colour, size and turbulence of the energy held in the hand
+const ORBS = {
+  red: { color: '#ff2b36', size: 0.075, speed: 1.1 },
+  blue: { color: '#2f7dff', size: 0.085, speed: 0.8 },
+  infinity: { color: '#4c8dff', size: 0.055, speed: 0.6 },
+  lightning: { color: '#58b4ff', size: 0.06, speed: 2.2 },
+  purple: { color: '#8a3dff', size: 0.115, speed: 1.3 },
 }
 
-const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }
+const NOISE = /* glsl */ `
+  float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float noise(vec3 x) {
+    vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  float fbm(vec3 p) { return noise(p) * 0.55 + noise(p * 2.1) * 0.3 + noise(p * 4.3) * 0.15; }`
+// Light that adds to the page: colour is added, the canvas' transparency is left alone
+const additive = {
+  transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending,
+  blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+}
+const VERTEX = /* glsl */ `varying vec2 vP; void main() { vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 
-// Soft additive glow that always faces the camera
-function Glow({ size = 1, color = '#4f8cff', opacity = 1, innerRef, ...props }) {
-  const map = useMemo(getGlowTexture, [])
+const ORB_FRAGMENT = /* glsl */ `
+            varying vec2 vP; uniform float uTime, uK; uniform vec3 uColor; ${NOISE}
+            void main() {
+              float r = length(vP) * 4.5;                       // 1.0 = surface of the ball
+              float z = sqrt(max(1.0 - r * r, 0.0));
+              vec3 n = vec3(vP * 4.5, z);
+              float c = cos(uTime * 0.5), s = sin(uTime * 0.5);
+              n.xz = mat2(c, -s, s, c) * n.xz;
+              float f = fbm(n * 2.6 + vec3(0.0, -uTime * 0.7, uTime * 0.3));
+              float veins = pow(1.0 - abs(f * 2.0 - 1.0), 5.0);
+              float ball = smoothstep(1.02, 0.9, r);
+              float core = exp(-r * r * 3.2);
+              float rim = ball * pow(1.0 - z, 1.6);
+              float wisp = 0.75 + 0.5 * fbm(vec3(vP * 5.0, uTime * 0.5));
+              float halo = exp(-max(r - 0.8, 0.0) * 1.9) * 0.34 * wisp * smoothstep(4.5, 2.6, r);
+              vec3 col = uColor * (halo + ball * (0.32 + veins * 1.1) + rim * 0.9) + vec3(1.0) * core * 0.95 * (0.8 + veins * 0.4);
+              gl_FragColor = vec4(col * uK, 1.0);
+              #include <colorspace_fragment>
+            }`
+
+const DOMAIN_FRAGMENT = /* glsl */ `
+          varying vec2 vP; uniform float uTime, uK; ${NOISE}
+          void main() {
+            float r = length(vP), R = 0.6;
+            vec2 d = vP / max(r, 1e-4);
+            float flow = fbm(vec3(d * 2.4, uTime * 0.12)) ;
+            float fine = fbm(vec3(d * 9.0, r * 5.0 - uTime * 0.35));
+            float outside = max(r - R, 0.0), inside = max(R - r, 0.0);
+            float lean = 0.55 + 0.45 * dot(d, normalize(vec2(-0.5, 0.85)));   // brighter toward the upper left
+            float line = exp(-outside * 95.0) * exp(-inside * 210.0);
+            float corona = exp(-outside * (13.0 + 12.0 * flow)) * step(R, r) * fine * 0.85;
+            float fade = smoothstep(1.0, 0.8, r);
+            vec3 col = (mix(vec3(0.42, 0.20, 1.0), vec3(1.0), 0.72) * line * (0.35 + lean) + vec3(0.36, 0.17, 0.95) * corona * (0.25 + lean)) * fade;
+            float disc = smoothstep(R + 0.002, R - 0.002, r);
+            gl_FragColor = vec4(col * uK, disc * uK);
+            #include <colorspace_fragment>
+          }`
+
+// A camera-facing disc shaded as a ball of plasma: hot core, turbulent
+// filaments, light falling off around it. It also lights Gojo for real.
+export function EnergyOrb({ hand }) {
+  const g = useRef()
+  const light = useRef()
+  const state = useRef({ k: 0, size: 0.07, speed: 1, clock: 0, pulse: 0, last: -1 })
+  const target = useMemo(() => new THREE.Color(), [])
+  const material = useMemo(() => new THREE.ShaderMaterial({
+    ...additive, vertexShader: VERTEX, fragmentShader: ORB_FRAGMENT,
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uColor: { value: new THREE.Color(ORBS.blue.color) } },
+  }), [])
+  useFrame(({ camera }, dt) => {
+    const s = state.current
+    const { uniforms } = material
+    const orb = ORBS[currentStop().action]
+    // only burns in a raised hand: it goes out while he changes arms
+    const on = orb && rig.raised > 0.8
+    s.k = damp(s.k, on ? 1 : 0, on ? 3 : 9, dt)
+    rig.orb = s.k
+    if (orb) {
+      s.size = damp(s.size, orb.size, 3, dt)
+      s.speed = damp(s.speed, orb.speed, 3, dt)
+      uniforms.uColor.value.lerp(target.set(orb.color), 1 - Math.exp(-3.5 * dt))
+    }
+    if (rig.reactAt !== s.last) { s.last = rig.reactAt; s.pulse = 1 }
+    s.pulse = damp(s.pulse, 0, 3, dt)
+    s.clock += dt * s.speed
+    uniforms.uTime.value = s.clock
+    uniforms.uK.value = s.k
+    g.current.visible = s.k > 0.01
+    g.current.position.copy(hand.current)
+    g.current.scale.setScalar(s.size * (0.4 + 0.6 * s.k) * (1 + s.pulse * 0.35) * 9)
+    g.current.parent.getWorldQuaternion(g.current.quaternion).invert().multiply(camera.quaternion)
+    light.current.position.copy(hand.current).add({ x: 0, y: 0, z: 0.12 })
+    light.current.color.copy(uniforms.uColor.value)
+    light.current.intensity = s.k * (1.1 + s.size * 9) * (1 + s.pulse + Math.sin(s.clock * 5) * 0.05)
+  })
   return (
-    <sprite ref={innerRef} scale={size} {...props}>
-      <spriteMaterial map={map} color={color} opacity={opacity} {...additive} />
-    </sprite>
+    <>
+      <mesh ref={g} renderOrder={5} material={material}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
+      <pointLight ref={light} distance={3.2} decay={1.7} intensity={0} />
+    </>
   )
 }
 
-// Shared intensity logic: returns a ref whose .current is 0..1
-function useIntensity(action, speed = 5) {
+// ── infinity: thin rings turning slowly around the body
+export function InfinityRings() {
+  const g = useRef()
+  const k = useRef(0)
+  useFrame((s, dt) => {
+    k.current = damp(k.current, currentStop().action === 'infinity' ? 1 : 0, currentStop().action === 'infinity' ? 2.4 : 7, dt)
+    const v = k.current
+    const t = rig.reducedMotion ? 0 : s.clock.elapsedTime
+    g.current.visible = v > 0.01
+    g.current.scale.setScalar(0.86 + 0.14 * v)
+    g.current.children.forEach((r, i) => {
+      r.rotation.set(Math.PI / 2 + 0.28 * Math.sin(t * 0.25 + i * 2.1), 0.22 * Math.cos(t * 0.2 + i * 1.7), 0)
+      r.material.color.set('#9cc4ff').multiplyScalar(v * [0.75, 0.45, 0.28][i])
+    })
+  })
+  return (
+    <group ref={g} position={[0, 1.0, 0]}>
+      {[0.92, 1.08, 1.24].map((r) => (
+        <mesh key={r}>
+          <torusGeometry args={[r, 0.0032, 8, 200]} />
+          <meshBasicMaterial color="#000000" {...additive} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+// ── domain: a black sun. The disc hides everything behind it; its edge burns.
+export function Domain() {
+  const mesh = useRef()
+  const material = useMemo(() => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: VERTEX, fragmentShader: DOMAIN_FRAGMENT,
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 } },
+  }), [])
+  useFrame((s, dt) => {
+    const { uniforms } = material
+    uniforms.uK.value = damp(uniforms.uK.value, currentStop().action === 'domain' ? 1 : 0, 2.2, dt)
+    uniforms.uTime.value = rig.reducedMotion ? 0 : s.clock.elapsedTime
+    mesh.current.visible = uniforms.uK.value > 0.01
+    mesh.current.scale.setScalar(3.9 * (0.82 + 0.18 * uniforms.uK.value))
+  })
+  return (
+    <mesh ref={mesh} position={[0, 1.22, -1.2]} renderOrder={-2} material={material}>
+      <planeGeometry args={[1, 1]} />
+    </mesh>
+  )
+}
+
+// Eases 0 → 1 while the current stop uses one of `actions`
+function useStrength(actions, up = 3, down = 6) {
   const k = useRef(0)
   useFrame((_, dt) => {
-    const on = currentStop().action === action && !rig.bursting
-    k.current = damp(k.current, on ? 1 : 0, speed, dt)
+    const on = actions.includes(currentStop().action)
+    k.current = damp(k.current, on ? 1 : 0, on ? up : down, dt)
   })
   return k
 }
 
-function Orb({ coreColor, glowColor, size = 0.08, glow = 0.7, innerRef, glowRef }) {
-  return (
-    <group ref={innerRef}>
-      <mesh>
-        <sphereGeometry args={[size, 24, 24]} />
-        <meshBasicMaterial color={coreColor} toneMapped={false} />
-      </mesh>
-      <Glow innerRef={glowRef} size={glow} color={glowColor} />
-    </group>
-  )
+// ── energy motes: loose sparks in the air around him, in the section's colour
+const MOTES = {
+  aura: '#8fb2ff', red: '#ff6b6b', blue: '#8cc8ff', infinity: '#a5b4fc',
+  lightning: '#cfe8ff', purple: '#c08cff', domain: '#c4b5fd', sparks: '#c7d2fe',
 }
-
-// ── aura: idle cursed energy around the body + a glint at the raised hand
-export function Aura({ hand }) {
-  const g = useRef()
-  const k = useIntensity('aura')
-  useFrame((s) => {
-    g.current.scale.setScalar(Math.max(k.current, 0.0001))
-    g.current.visible = k.current > 0.01
-    g.current.children[1].position.set(...hand.current)
-    g.current.children[1].scale.setScalar(0.35 + Math.sin(s.clock.elapsedTime * 3) * 0.05)
+export function Motes() {
+  const mat = useMemo(() => new THREE.ShaderMaterial({
+    ...additive,
+    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(MOTES.aura) }, uScale: { value: 1 } },
+    vertexShader: /* glsl */ `
+      attribute vec4 seed; uniform float uTime, uScale; varying float vA;
+      void main() {
+        float life = fract(uTime * (0.05 + seed.w * 0.07) + seed.x);
+        float a = seed.y * 6.2831 + uTime * (0.12 + seed.z * 0.25);
+        float r = 0.34 + seed.z * 0.75;
+        vec3 p = vec3(cos(a) * r, life * 2.3 - 0.1, sin(a) * r * 0.7);
+        vA = sin(life * 3.1416) * (0.55 + 0.45 * sin(uTime * (2.0 + seed.w * 4.0) + seed.x * 40.0));
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = uScale * (0.012 + 0.024 * seed.w * seed.w) / -mv.z;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor; varying float vA;
+      void main() {
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        gl_FragColor = vec4((uColor * exp(-d * d * 5.0) + vec3(0.8) * exp(-d * d * 30.0)) * max(vA, 0.0) * (1.0 - smoothstep(0.8, 1.0, d)), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  }), [])
+  const geometry = useMemo(() => {
+    const n = 90
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3))
+    g.setAttribute('seed', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, Math.random), 4))
+    return g
+  }, [])
+  const target = useMemo(() => new THREE.Color(), [])
+  useFrame(({ size, viewport, camera }, dt) => {
+    const u = mat.uniforms
+    if (!rig.reducedMotion) u.uTime.value += dt
+    u.uColor.value.lerp(target.set(MOTES[currentStop().action] ?? MOTES.aura), 1 - Math.exp(-3 * dt))
+    u.uScale.value = ((size.height * viewport.dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360))) * rig.scale
   })
-  return (
-    <group ref={g}>
-      <Sparkles count={45} scale={[1.3, 2.2, 1.1]} position={[0, 1.05, 0]} size={3} speed={0.5} color="#7aa8ff" />
-      <Glow size={0.35} color="#8fb6ff" />
-    </group>
-  )
+  return <points geometry={geometry} material={mat} frustumCulled={false} renderOrder={4} />
 }
 
-// ── red: "Reversal Red" orb pulsing at the fingertip
-export function Red({ hand }) {
-  const g = useRef()
-  const ring = useRef()
-  const glow = useRef()
-  const k = useIntensity('red')
-  useFrame((s) => {
-    const t = s.clock.elapsedTime
-    g.current.position.set(hand.current[0] + 0.12, hand.current[1], hand.current[2])
-    g.current.scale.setScalar(Math.max(k.current, 0.0001) * (1 + Math.sin(t * 6) * 0.08))
-    g.current.visible = k.current > 0.01
-    ring.current.rotation.set(t * 2, t * 1.3, 0)
-    glow.current.scale.setScalar(0.9 + Math.sin(t * 6) * 0.12)
-  })
-  return (
-    <group ref={g}>
-      <Orb coreColor="#ffd2d2" glowColor="#ff2a3d" size={0.07} glow={0.9} glowRef={glow} />
-      <mesh ref={ring}>
-        <torusGeometry args={[0.17, 0.006, 8, 48]} />
-        <meshBasicMaterial color="#ff4757" {...additive} />
-      </mesh>
-      <Sparkles count={14} scale={0.5} size={2.5} speed={1.4} color="#ff6b6b" />
-    </group>
-  )
-}
-
-// ── blue: "Lapse Blue" — energy gathering into the open palm
-export function Blue({ hand, action = 'blue' }) {
-  const g = useRef()
-  const swirl = useRef()
-  const glow = useRef()
-  const k = useIntensity(action)
-  useFrame((s) => {
-    const t = s.clock.elapsedTime
-    g.current.position.set(hand.current[0] - 0.08, hand.current[1] + 0.08, hand.current[2])
-    g.current.scale.setScalar(Math.max(k.current, 0.0001))
-    g.current.visible = k.current > 0.01
-    swirl.current.rotation.z = -t * 3
-    swirl.current.rotation.y = t * 1.2
-    glow.current.scale.setScalar(0.8 + Math.sin(t * 4) * 0.1)
-  })
-  return (
-    <group ref={g}>
-      <Orb coreColor="#d6ecff" glowColor="#2f7bff" size={0.075} glow={0.8} glowRef={glow} />
-      <group ref={swirl}>
-        {[0, 1, 2].map((i) => (
-          <mesh key={i} rotation={[0, 0, (i / 3) * Math.PI * 2]}>
-            <torusGeometry args={[0.16 + i * 0.05, 0.004, 6, 40, Math.PI * 1.2]} />
-            <meshBasicMaterial color="#5fb0ff" {...additive} />
-          </mesh>
-        ))}
-      </group>
-      <Sparkles count={18} scale={0.6} size={2.5} speed={2} color="#8cc8ff" />
-    </group>
-  )
-}
-
-// ── infinity: barrier rings orbiting the whole body (+ blue glint in the palm)
-export function InfinityFx({ hand }) {
-  const g = useRef()
-  const rings = useRef()
-  const shell = useRef()
-  const k = useIntensity('infinity')
-  useFrame((s) => {
-    const t = s.clock.elapsedTime
-    const kk = Math.max(k.current, 0.0001)
-    g.current.scale.setScalar(kk)
-    g.current.visible = kk > 0.01
-    rings.current.children.forEach((r, i) => {
-      r.rotation.x = Math.PI / 2 + Math.sin(t * 0.4 + i) * 0.6
-      r.rotation.y = t * (0.5 + i * 0.25) * (i % 2 ? -1 : 1)
-    })
-    shell.current.rotation.y = t * 0.15
-    shell.current.rotation.x = t * 0.08
-  })
-  return (
-    <group ref={g}>
-      <group ref={rings} position={[0, 1.0, 0]}>
-        {[1.05, 1.2, 1.35].map((r, i) => (
-          <mesh key={r}>
-            <torusGeometry args={[r, 0.007, 8, 128]} />
-            <meshBasicMaterial color={['#7dd3fc', '#a5b4fc', '#c4b5fd'][i]} {...additive} opacity={0.85} />
-          </mesh>
-        ))}
-      </group>
-      <mesh ref={shell} position={[0, 1.0, 0]}>
-        <icosahedronGeometry args={[1.5, 1]} />
-        <meshBasicMaterial color="#6d8bff" wireframe {...additive} opacity={0.12} />
-      </mesh>
-      <Glow size={0.5} color="#4f8cff" position={[-0.64, 1.25, 0.2]} />
-      <Sparkles count={30} scale={[2.6, 2.4, 2.6]} position={[0, 1, 0]} size={2} speed={0.3} color="#a5b4fc" />
-    </group>
-  )
-}
-
-// ── lightning: crackling arcs leaping off the fingertip
+// ── lightning: jagged bolts, each a white-hot core inside a blue sheath.
+// Built as flat ribbons, because GL lines are always one hairline wide.
+const BOLTS = 7
+const SEGMENTS = 14
+const Z = new THREE.Vector3(0, 0, 1)
 export function Lightning({ hand }) {
-  const g = useRef()
-  const lines = useRef()
-  const glow = useRef()
-  const k = useIntensity('lightning')
-  const SEGS = 3 * 8 // 3 bolts × 8 segments
-  const positions = useMemo(() => new Float32Array(SEGS * 2 * 3), [SEGS])
+  const mesh = useRef()
+  const light = useRef()
+  const k = useStrength(['lightning'], 4, 8)
   const next = useRef(0)
-  useFrame((s) => {
+  const flash = useRef(0)
+  const { geometry, pos, power } = useMemo(() => {
+    const verts = BOLTS * SEGMENTS * 6
+    const g = new THREE.BufferGeometry()
+    const pos = new THREE.BufferAttribute(new Float32Array(verts * 3), 3)
+    const power = new THREE.BufferAttribute(new Float32Array(verts), 1)
+    const across = new Float32Array(verts)
+    for (let i = 0; i < verts; i++) across[i] = [-1, 1, -1, 1, 1, -1][i % 6]
+    g.setAttribute('position', pos)
+    g.setAttribute('power', power)
+    g.setAttribute('across', new THREE.BufferAttribute(across, 1))
+    return { geometry: g, pos, power }
+  }, [])
+  const material = useMemo(() => new THREE.ShaderMaterial({
+    ...additive, side: THREE.DoubleSide, uniforms: { uK: { value: 0 } },
+    vertexShader: `attribute float across, power; varying float vX, vP; void main() { vX = across; vP = power; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uK; varying float vX, vP; void main() {
+      float x = abs(vX);
+      vec3 c = vec3(0.85, 0.95, 1.0) * (1.0 - smoothstep(0.05, 0.16, x)) + vec3(0.16, 0.45, 1.0) * exp(-x * x * 7.0) * (1.0 - x) * 0.75;
+      gl_FragColor = vec4(c * vP * uK, 1.0);
+      #include <colorspace_fragment>
+    }`,
+  }), [])
+  const tools = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), n: new THREE.Vector3(), pts: Array.from({ length: SEGMENTS + 1 }, () => new THREE.Vector3()) }), [])
+
+  useFrame((s, dt) => {
     const t = s.clock.elapsedTime
-    g.current.position.set(...hand.current)
-    g.current.scale.setScalar(Math.max(k.current, 0.0001))
-    g.current.visible = k.current > 0.01
-    glow.current.scale.setScalar(0.6 + Math.random() * 0.25)
-    if (t > next.current) {
-      next.current = t + 0.06 + Math.random() * 0.06
-      let p = 0
-      for (let b = 0; b < 3; b++) {
-        let x = 0, y = 0, z = 0
-        const dirY = (Math.random() - 0.5) * 0.8
-        for (let i = 0; i < 8; i++) {
-          const nx = x + 0.07 + Math.random() * 0.05
-          const ny = y + dirY * 0.07 + (Math.random() - 0.5) * 0.09
-          const nz = z + (Math.random() - 0.5) * 0.08
-          positions.set([x, y, z, nx, ny, nz], p)
-          p += 6
-          x = nx; y = ny; z = nz
+    const v = k.current * rig.raised
+    mesh.current.visible = v > 0.02
+    flash.current = damp(flash.current, 0, 9, dt)
+    material.uniforms.uK.value = v * (0.55 + 0.45 * flash.current)
+    light.current.position.copy(hand.current)
+    light.current.intensity = v * flash.current * 5
+    if (!mesh.current.visible || t < next.current) return
+    next.current = t + (rig.reducedMotion ? 4 : 0.07 + Math.random() * 0.09)
+    if (Math.random() < 0.3) flash.current = 1
+    const out = Math.sign(hand.current.x) || 1
+    const { a, b, n, pts } = tools
+    let i = 0
+    for (let bolt = 0; bolt < BOLTS; bolt++) {
+      // three strike out from the finger, two fork off the first, two crawl over the body
+      const kind = bolt < 3 ? 'main' : bolt < 5 ? 'fork' : 'body'
+      const p = kind === 'main' ? 1 : kind === 'fork' ? 0.6 : Math.random() < 0.5 ? 0.55 : 0
+      if (kind === 'main') {
+        a.copy(hand.current)
+        b.set(a.x + out * (0.3 + Math.random() * 0.4), a.y + (Math.random() - 0.5) * 0.75, a.z + (Math.random() - 0.3) * 0.3)
+      } else if (kind === 'fork') {
+        a.fromBufferAttribute(pos, (bolt - 3) * SEGMENTS * 6 + (5 + bolt) * 6)
+        b.set(a.x + out * (0.1 + Math.random() * 0.25), a.y + (Math.random() - 0.5) * 0.5, a.z)
+      } else {
+        const y = 0.35 + Math.random() * 1.1
+        a.set(-0.3 + Math.random() * 0.15, y, 0.2)
+        b.set(0.15 + Math.random() * 0.2, y + (Math.random() - 0.5) * 0.6, 0.24)
+      }
+      const length = a.distanceTo(b)
+      for (let j = 0; j <= SEGMENTS; j++) {
+        const u = j / SEGMENTS
+        const wild = Math.sin(u * Math.PI) ** 0.5 * length * 0.15
+        pts[j].lerpVectors(a, b, u)
+        pts[j].x += (Math.random() - 0.5) * wild
+        pts[j].y += (Math.random() - 0.5) * wild * 1.8
+      }
+      const width = (kind === 'main' ? 0.034 : 0.02)
+      for (let j = 0; j < SEGMENTS; j++) {
+        const A = pts[j], B = pts[j + 1]
+        n.subVectors(B, A).cross(Z).normalize()
+        const wa = width * (1 - (j / SEGMENTS) * 0.75), wb = width * (1 - ((j + 1) / SEGMENTS) * 0.75)
+        const quad = [[A, -wa], [A, wa], [B, -wb], [A, wa], [B, wb], [B, -wb]]
+        for (const [q, w] of quad) {
+          pos.setXYZ(i, q.x + n.x * w, q.y + n.y * w, q.z)
+          power.setX(i++, p * (1 - (j / SEGMENTS) * 0.5))
         }
       }
-      lines.current.geometry.attributes.position.needsUpdate = true
     }
+    pos.needsUpdate = power.needsUpdate = true
   })
   return (
-    <group ref={g}>
-      <lineSegments ref={lines}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-        </bufferGeometry>
-        <lineBasicMaterial color="#9fd4ff" {...additive} />
-      </lineSegments>
-      <Glow innerRef={glow} size={0.6} color="#5aa9ff" />
-      <Sparkles count={12} scale={[0.8, 0.4, 0.4]} position={[0.3, 0, 0]} size={2} speed={3} color="#cfe8ff" />
-    </group>
+    <>
+      <mesh ref={mesh} geometry={geometry} material={material} frustumCulled={false} renderOrder={6} />
+      <pointLight ref={light} color="#8cc4ff" distance={4} decay={1.6} intensity={0} />
+    </>
   )
 }
 
-// ── purple: Red + Blue spiral together and fuse into "Hollow Purple"
-export function Purple({ hand }) {
+// ── swirl: arcs spinning around the energy in his hand (Red and Blue)
+export function Swirl({ hand }) {
   const g = useRef()
-  const red = useRef()
-  const blue = useRef()
-  const purple = useRef()
-  const purpleGlow = useRef()
-  const k = useIntensity('purple')
-  useFrame((s) => {
-    const t = s.clock.elapsedTime
-    g.current.position.set(hand.current[0] + 0.35, hand.current[1] + 0.05, hand.current[2])
-    g.current.scale.setScalar(Math.max(k.current, 0.0001))
-    g.current.visible = k.current > 0.01
-    const cycle = 3.4
-    const p = (t % cycle) / cycle
-    const merge = THREE.MathUtils.smoothstep(p, 0, 0.55) // 0 → 1 as they spiral in
-    const radius = 0.55 * (1 - merge)
-    const a = t * (3 + merge * 8)
-    red.current.position.set(Math.cos(a) * radius, Math.sin(a) * radius * 0.6, Math.sin(a) * radius * 0.4)
-    blue.current.position.set(-Math.cos(a) * radius, -Math.sin(a) * radius * 0.6, -Math.sin(a) * radius * 0.4)
-    const fuse = THREE.MathUtils.smoothstep(p, 0.5, 0.65) * (1 - THREE.MathUtils.smoothstep(p, 0.9, 1))
-    red.current.scale.setScalar(Math.max(1 - fuse, 0.0001))
-    blue.current.scale.setScalar(Math.max(1 - fuse, 0.0001))
-    purple.current.scale.setScalar(Math.max(fuse * (1 + Math.sin(t * 10) * 0.05), 0.0001))
-    purpleGlow.current.material.opacity = fuse
+  const k = useStrength(['red', 'blue'])
+  const color = useMemo(() => new THREE.Color(), [])
+  useFrame((s, dt) => {
+    const t = rig.reducedMotion ? 0 : s.clock.elapsedTime
+    const v = k.current * Math.min(1, rig.orb * 1.2)
+    g.current.visible = v > 0.02
+    g.current.position.copy(hand.current)
+    g.current.scale.setScalar(0.5 + 0.5 * v)
+    color.set(currentStop().action === 'red' ? '#ff4757' : '#5fb0ff').multiplyScalar(v)
+    g.current.children.forEach((r, i) => {
+      r.rotation.set(t * (0.9 + i * 0.35), t * (1.2 - i * 0.3) + i * 2, -t * 2.4 + i * 2.1)
+      r.material.color.lerp(color, 1 - Math.exp(-13 * dt))
+    })
   })
   return (
     <group ref={g}>
-      <Orb innerRef={red} coreColor="#ffe0e0" glowColor="#ff2a3d" size={0.06} glow={0.6} />
-      <Orb innerRef={blue} coreColor="#e0f0ff" glowColor="#2f7bff" size={0.06} glow={0.6} />
-      <group ref={purple}>
-        <mesh>
-          <sphereGeometry args={[0.2, 32, 32]} />
-          <meshBasicMaterial color="#f3e8ff" toneMapped={false} />
+      {[0.135, 0.17, 0.205].map((r, i) => (
+        <mesh key={r}>
+          <torusGeometry args={[r, 0.0035, 6, 64, Math.PI * (1.5 - i * 0.25)]} />
+          <meshBasicMaterial color="#000" {...additive} />
         </mesh>
-        <Glow size={1.4} color="#9d4dff" />
-      </group>
-      <Glow innerRef={purpleGlow} size={3} color="#7c3aed" opacity={0} />
+      ))}
     </group>
   )
 }
 
-// ── domain: "Domain Expansion" — a black sun with a burning rim behind Gojo
-export function Domain() {
+// ── hollow purple: Red and Blue spiral in and feed the purple core
+export function Fusion({ hand }) {
   const g = useRef()
-  const rim = useRef()
-  const outer = useRef()
-  const k = useIntensity('domain', 2.5)
+  const k = useStrength(['purple'])
+  const mats = useMemo(() => ['#ff2a3d', '#2f7bff'].map((c) => new THREE.ShaderMaterial({
+    ...additive, vertexShader: VERTEX, uniforms: { uK: { value: 0 }, uColor: { value: new THREE.Color(c) } },
+    fragmentShader: `varying vec2 vP; uniform float uK; uniform vec3 uColor; void main() {
+      float r = length(vP);
+      gl_FragColor = vec4((uColor * exp(-r * r * 9.0) * 1.3 + vec3(1.0) * exp(-r * r * 90.0)) * uK * smoothstep(1.0, 0.7, r), 1.0);
+      #include <colorspace_fragment>
+    }`,
+  })), [])
   useFrame((s) => {
-    const t = s.clock.elapsedTime
-    const kk = Math.max(k.current, 0.0001)
-    g.current.scale.setScalar(THREE.MathUtils.lerp(0.15, 0.78, kk))
-    g.current.visible = kk > 0.01
-    g.current.children.forEach((c) => c.material && (c.material.opacity = kk * (c.userData.o ?? 1)))
-    rim.current.rotation.z = t * 0.2
-    outer.current.rotation.z = -t * 0.1
-    color.setHSL(rig.hue % 1, 0.9, 0.6)
-    rim.current.material.color.copy(color)
-  })
-  return (
-    <group ref={g} position={[0, 1.25, -1.4]}>
-      <mesh renderOrder={-2}>
-        <circleGeometry args={[1.5, 96]} />
-        <meshBasicMaterial color="#02010a" transparent depthWrite={false} />
-      </mesh>
-      <mesh ref={rim} renderOrder={-1} userData={{ o: 1 }}>
-        <ringGeometry args={[1.5, 1.58, 128]} />
-        <meshBasicMaterial {...additive} />
-      </mesh>
-      <mesh ref={outer} userData={{ o: 0.5 }}>
-        <ringGeometry args={[2.1, 2.12, 6]} />
-        <meshBasicMaterial color="#c4b5fd" {...additive} />
-      </mesh>
-      <Glow size={6} color="#6d28d9" opacity={0.6} position={[0, 0, -0.05]} renderOrder={-3} />
-      <Sparkles count={80} scale={[6, 4, 1]} size={2.5} speed={0.6} color="#c4b5fd" />
-    </group>
-  )
-}
-
-// ── sparks: friendly goodbye — energy fireflies + glow at the waving hand
-export function SparksFx({ hand }) {
-  const g = useRef()
-  const glow = useRef()
-  const k = useIntensity('sparks')
-  useFrame((s) => {
-    g.current.scale.setScalar(Math.max(k.current, 0.0001))
-    g.current.visible = k.current > 0.01
-    glow.current.position.set(...hand.current)
-    glow.current.scale.setScalar(0.5 + Math.sin(s.clock.elapsedTime * 5) * 0.08)
+    const t = rig.reducedMotion ? 0.8 : s.clock.elapsedTime
+    const v = k.current * rig.orb
+    g.current.visible = v > 0.02
+    g.current.position.copy(hand.current)
+    const p = (t % 3) / 3
+    const pull = THREE.MathUtils.smoothstep(p, 0.05, 0.8)
+    const radius = 0.3 * (1 - pull)
+    const a = t * 2.4 + pull * 5
+    g.current.children.forEach((m, i) => {
+      const d = i ? -1 : 1
+      m.position.set(Math.cos(a) * radius * d, Math.sin(a) * radius * 0.65 * d, Math.sin(a) * radius * 0.4 * d)
+      mats[i].uniforms.uK.value = v * THREE.MathUtils.smoothstep(p, 0, 0.12) * (1 - THREE.MathUtils.smoothstep(p, 0.78, 0.86))
+    })
   })
   return (
     <group ref={g}>
-      <Sparkles count={70} scale={[2.4, 2.8, 1.6]} position={[0, 1.3, 0]} size={3} speed={0.8} color="#c7d2fe" />
-      <Glow innerRef={glow} size={0.5} color="#8b9dff" />
+      {mats.map((m, i) => (
+        <mesh key={i} material={m} renderOrder={6}><planeGeometry args={[0.34, 0.34]} /></mesh>
+      ))}
     </group>
   )
 }
 
-// ── burst: the "teleport" flash that hides a pose swap
-export function Burst({ state }) {
-  const flash = useRef()
-  const ring = useRef()
-  const ring2 = useRef()
-  useFrame(() => {
-    const t = state.current.t // 0..1 while bursting, >1 when idle
-    const on = t <= 1
-    flash.current.visible = ring.current.visible = ring2.current.visible = on
-    if (!on) return
-    color.setHSL(rig.hue % 1, 0.85, 0.65)
-    const flashA = Math.sin(Math.min(t / 0.45, 1) * Math.PI) * (state.current.light ? 0.55 : 1)
-    flash.current.scale.setScalar(0.5 + flashA * 3.2)
-    flash.current.material.opacity = flashA
-    flash.current.material.color.copy(color)
-    ring.current.scale.setScalar(0.2 + t * 3.5)
-    ring.current.material.opacity = 1 - t
-    ring.current.material.color.copy(color)
-    ring2.current.scale.setScalar(0.1 + Math.max(t - 0.15, 0) * 4.5)
-    ring2.current.material.opacity = Math.max(0, 0.7 - t)
+// ── barrier: the faint geodesic shell of Infinity, and the Domain's outer hexagon
+export function Barrier() {
+  const shell = useRef()
+  const hex = useRef()
+  const a = useStrength(['infinity'], 2.4, 7)
+  const b = useStrength(['domain'], 2, 6)
+  useFrame((s) => {
+    const t = rig.reducedMotion ? 0 : s.clock.elapsedTime
+    shell.current.visible = a.current > 0.01
+    shell.current.rotation.set(t * 0.06, t * 0.11, 0)
+    shell.current.scale.setScalar(0.85 + 0.15 * a.current)
+    shell.current.material.color.set('#6d8bff').multiplyScalar(a.current * 0.12)
+    hex.current.visible = b.current > 0.01
+    hex.current.rotation.z = -t * 0.08
+    hex.current.scale.setScalar(0.8 + 0.2 * b.current)
+    hex.current.material.color.set('#a78bfa').multiplyScalar(b.current * 0.45)
   })
-  const map = useMemo(getGlowTexture, [])
   return (
-    <group position={[0, 1.05, 0.3]}>
-      <sprite ref={flash}>
-        <spriteMaterial map={map} {...additive} />
-      </sprite>
-      <mesh ref={ring}>
-        <ringGeometry args={[0.95, 1, 96]} />
-        <meshBasicMaterial {...additive} side={THREE.DoubleSide} />
+    <>
+      <mesh ref={shell} position={[0, 1, 0]}>
+        <icosahedronGeometry args={[1.38, 1]} />
+        <meshBasicMaterial color="#000" wireframe {...additive} />
       </mesh>
-      <mesh ref={ring2}>
-        <ringGeometry args={[0.97, 1, 6]} />
-        <meshBasicMaterial color="#ffffff" {...additive} side={THREE.DoubleSide} />
+      <mesh ref={hex} position={[0, 1.22, -1.25]}>
+        <ringGeometry args={[1.62, 1.632, 6]} />
+        <meshBasicMaterial color="#000" {...additive} />
       </mesh>
+    </>
+  )
+}
+
+// ── shockwave: rings and a flash of light when he arrives at a section
+// and when you click him. It never hides him. (The intro brings its own blast.)
+export function Shockwave() {
+  const g = useRef()
+  const light = useRef()
+  const s = useRef({ t: 9, stop: rig.stop, react: rig.reactAt })
+  const color = useMemo(() => new THREE.Color(), [])
+  useFrame(({ camera }, dt) => {
+    const a = s.current
+    if (a.stop !== rig.stop || a.react !== rig.reactAt) {
+      Object.assign(a, { t: 0, stop: rig.stop, react: rig.reactAt })
+    }
+    a.t += dt / 0.95
+    const on = a.t < 1 && !rig.reducedMotion
+    g.current.visible = on
+    light.current.intensity = on ? (1 - a.t) ** 3 * 7 : 0
+    if (!on) return
+    color.setHSL((rig.goal ?? rig).hue % 1, 0.85, 0.65)
+    light.current.color.copy(color)
+    g.current.parent.getWorldQuaternion(g.current.quaternion).invert().multiply(camera.quaternion)
+    g.current.children.forEach((r, i) => {
+      const t = Math.max(0, a.t - i * 0.1)
+      r.scale.setScalar(0.15 + (1 - (1 - t) ** 3) * (1.15 + i * 0.25))
+      r.material.color.copy(color).multiplyScalar(t > 0 ? (1 - Math.min(t * 1.1, 1)) ** 1.6 * (i ? 0.45 : 0.9) : 0)
+    })
+  })
+  return (
+    <group position={[0, 1.05, 0]}>
+      <group ref={g}>
+        <mesh><ringGeometry args={[0.975, 1, 128]} /><meshBasicMaterial color="#000" {...additive} side={THREE.DoubleSide} /></mesh>
+        <mesh><ringGeometry args={[0.985, 1, 6]} /><meshBasicMaterial color="#000" {...additive} side={THREE.DoubleSide} /></mesh>
+        <mesh><ringGeometry args={[0.99, 1, 128]} /><meshBasicMaterial color="#000" {...additive} side={THREE.DoubleSide} /></mesh>
+      </group>
+      <pointLight ref={light} position={[0, 0.2, 0.9]} distance={4} decay={1.6} intensity={0} />
     </group>
   )
 }
