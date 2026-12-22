@@ -96,8 +96,10 @@ body.over-gojo, body.over-gojo * { cursor: pointer; }
 
 /* ── Intro ── */
 /* the canvas paints its own dark backdrop, so the blast can open it onto the page */
-.loader { position: fixed; inset: 0; z-index: 100; }
-.loader.is-open { pointer-events: none; }
+/* The solid background hides the page until the canvas draws its first frame (the
+   shader has to compile first). It goes at the collision, when the canvas opens up. */
+.loader { position: fixed; inset: 0; z-index: 100; background: var(--bg); }
+.loader.is-open { pointer-events: none; background: none; }
 .loader canvas { display: block; width: 100%; height: 100%; }
 .loader-skip { position: absolute; right: var(--gutter); bottom: 2rem; padding: 0.5rem 0; color: var(--soft); text-decoration: underline; text-underline-offset: 0.4em; transition: opacity var(--press), scale var(--press); }
 .is-open .loader-skip { opacity: 0; }
@@ -185,6 +187,7 @@ body.over-gojo, body.over-gojo * { cursor: pointer; }
 .project.is-open .project-body { grid-template-rows: 1fr; transition-duration: 280ms; }
 .project-desc { font-size: 1.125rem; }
 .note { margin-top: 0.5rem; color: var(--soft); }
+.project-link { margin-top: 0.9rem; }
 
 /* ── AI & Automation ── */
 #ai-work { align-items: flex-start; }
