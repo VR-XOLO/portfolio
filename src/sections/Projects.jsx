@@ -24,11 +24,18 @@ function Project({ p, open, onToggle }) {
           </ul>
           <p className="built-with">{p.role}. Built with {p.tags.join(', ')}.</p>
           {p.note && <p className="note">{p.note}</p>}
-          {p.link && (
+          {(p.link || p.repo) && (
             <p className="project-link">
-              <a href={p.link} target="_blank" rel="noreferrer" className="text-link" aria-label={`View ${p.title} live site (opens in a new tab)`}>
-                View live site
-              </a>
+              {p.link && (
+                <a href={p.link} target="_blank" rel="noreferrer" className="text-link" aria-label={`View ${p.title} live site (opens in a new tab)`}>
+                  View live site
+                </a>
+              )}
+              {p.repo && (
+                <a href={p.repo} target="_blank" rel="noreferrer" className="text-link" aria-label={`View ${p.title} code on GitHub (opens in a new tab)`}>
+                  View code
+                </a>
+              )}
             </p>
           )}
         </div>
@@ -37,14 +44,16 @@ function Project({ p, open, onToggle }) {
   )
 }
 
+const matches = (p, f) => f === 'All' || [p.kind].flat().includes(f)
+
 export default function Projects() {
   const [filter, setFilter] = useState('All')
   const [open, setOpen] = useState(PROJECTS[0].title)
-  const list = PROJECTS.filter((p) => filter === 'All' || p.kind === filter)
+  const list = PROJECTS.filter((p) => matches(p, filter))
 
   const choose = (f) => {
     setFilter(f)
-    setOpen(PROJECTS.find((p) => f === 'All' || p.kind === f)?.title)
+    setOpen(PROJECTS.find((p) => matches(p, f))?.title)
   }
 
   return (

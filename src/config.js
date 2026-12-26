@@ -30,7 +30,7 @@ export const PROFILE = {
   name: 'Mohammad Sahil',
   title: 'I build full-stack web apps with React, Node.js and AI.',
   intro:
-    'I\'m Sahil, a MERN + AI developer in Chandigarh, India. For 2+ years I have built responsive React apps for clients, the APIs and payment flows behind them, and n8n workflows that handle repetitive tasks.',
+    'I\'m Sahil, a MERN + AI developer in Chandigarh, India. For 2.5+ years I have built responsive React and Next.js frontends, Node.js backends, and AI features with LLMs, RAG and n8n automation.',
   email: 'mohdsahil3718@gmail.com',
   github: 'https://github.com/VR-XOLO',
   linkedin: 'https://www.linkedin.com/in/mohammad-sahil-a198891b3',
@@ -47,9 +47,9 @@ export const NAV = [
 
 export const ABOUT = {
   title: 'MERN stack developer who builds with AI',
-  text: 'I build React and TypeScript interfaces, the Node.js APIs and MongoDB data behind them, and Razorpay checkouts. On the AI side, I run n8n workflows with LLMs in production, and I am building my skills in RAG, MCP and AI agents through hands-on projects.',
+  text: 'I build responsive frontends with React, Next.js and TypeScript, and backends with Node.js, Express and MongoDB, including JWT authentication, real-time features and payments. I also bring AI models into web apps through LLM integration, RAG and n8n automation.',
   facts: [
-    { label: 'Strongest area', value: 'React and the MERN stack', note: 'Responsive interfaces, REST APIs and LLM integrations' },
+    { label: 'Strongest area', value: 'React and the MERN stack', note: 'Responsive interfaces, REST APIs, real-time features and LLM integration' },
     { label: 'Current role', value: 'Associate Web Developer', note: 'Webspero Solutions, since June 2024' },
     { label: 'Education', value: 'Bachelor of Computer Applications (BCA)', note: 'Panjab University, 2020 – 2023, 77%' },
   ],
@@ -58,12 +58,12 @@ export const ABOUT = {
 export const SKILLS = {
   title: 'The tools I reach for',
   stackTitle: 'Full-stack MERN, with AI built in',
-  lead: 'I build with MongoDB, Express, React and Node.js, then add AI where it helps: LLM integrations, RAG and n8n automation.',
+  lead: 'I build with MongoDB, Express, React and Node.js, then add AI where it helps: the Gemini API, RAG and n8n automation.',
   // giant rows that stream past behind Gojo
   rows: [
     'React.js  TypeScript  Next.js  Redux Toolkit  Tailwind CSS ',
-    'Node.js  Express.js  MongoDB  Socket.IO  REST APIs ',
-    'n8n  RAG  MCP  LLM Integrations  AI Agents ',
+    'Node.js  Express.js  MongoDB  Socket.IO  WebRTC  REST APIs ',
+    'n8n  RAG  Gemini API  MCP  LLM Integration  AI Agents ',
   ],
 }
 
@@ -71,22 +71,22 @@ export const SKILL_GROUPS = [
   {
     title: 'Frontend',
     description: 'UI architecture, state management and responsive web apps.',
-    items: ['React.js', 'JavaScript', 'TypeScript', 'Next.js', 'Redux Toolkit', 'Tailwind CSS', 'Ant Design', 'Material UI', 'Gatsby', 'SCSS / SASS', 'React Hook Form', 'Formik', 'Yup'],
+    items: ['JavaScript (ES6+)', 'TypeScript', 'React.js', 'Next.js', 'Redux Toolkit', 'HTML5', 'CSS3', 'Tailwind CSS', 'Material UI', 'Ant Design', 'Bootstrap', 'SCSS / SASS', 'Gatsby', 'React Hook Form', 'Formik', 'Yup', 'Three.js'],
   },
   {
-    title: 'Backend',
-    description: 'Authentication, live messaging and data modeling.',
-    items: ['Node.js', 'Express.js', 'MongoDB', 'REST APIs', 'JWT Authentication', 'Socket.IO'],
+    title: 'Backend & Database',
+    description: 'APIs, authentication, real-time features and data modeling.',
+    items: ['Node.js', 'Express.js', 'MongoDB', 'Mongoose', 'REST APIs', 'JWT Authentication', 'Socket.IO', 'WebRTC', 'Zod'],
   },
   {
     title: 'AI & Automation',
-    description: 'n8n workflows running in production, plus hands-on learning with RAG, MCP and agents.',
-    items: ['n8n', 'LLM Integrations', 'RAG', 'MCP', 'AI Agents', 'Tool Calling'],
+    description: 'AI features in web apps, and n8n workflows running in production.',
+    items: ['LLM Integration', 'Google Gemini API', 'RAG', 'MCP', 'AI Agents', 'Tool Calling', 'Prompt Engineering', 'Structured Outputs', 'n8n', 'Workflow Automation'],
   },
   {
     title: 'Tools & Platforms',
     description: 'Version control, deployment, issue tracking and performance audits.',
-    items: ['Git', 'GitHub', 'Jira', 'Vercel', 'Netlify', 'Lighthouse', 'Mantis'],
+    items: ['Git', 'GitHub', 'Jira', 'Vite', 'Vercel', 'Render', 'Netlify', 'MongoDB Atlas', 'Lighthouse', 'Razorpay'],
   },
   {
     title: 'Core Practices',
@@ -105,26 +105,26 @@ export const EXPERIENCE = [
     role: 'Associate Web Developer',
     company: 'Webspero Solutions',
     period: 'June 2024 – Present',
-    summary: 'Leading frontend implementation across client web applications, while contributing to MERN backend services, payment flows, SEO and n8n/AI automation.',
+    summary: 'Building client web applications end to end: React frontends, Node.js backends and n8n automation, working directly with the clients.',
     points: [
-      'Develop and maintain responsive web applications primarily using React.js, with hands-on Next.js and Gatsby across client projects.',
-      'Contribute to Node.js, Express.js and MongoDB backend work: authentication, APIs, database operations and integrations.',
-      'Implement frontend payment flows for Razorpay and Bitcoin, including payment UI, API integration and success/failure handling.',
-      'Work on SEO and Lighthouse-based performance optimization.',
-      'Build n8n automation workflows involving email, Slack, spreadsheets, APIs and LLM-based responses.',
-      'Built a RAG-based document-chat app for internal AI learning; explored MCP, AI agents and tool calling, and shared learnings in internal sessions.',
+      'Develop responsive client web applications and reusable UI components with React.js, Next.js and Gatsby.',
+      'Built major portions of a client application frontend, including authentication, REST API integration, and Razorpay and Bitcoin payment flows.',
+      'Improve SEO and loading performance of client websites, using Lighthouse to find and fix issues.',
+      'Develop backend features with Node.js, Express.js and MongoDB: authentication, REST APIs, database operations and third-party integrations.',
+      'Build production n8n workflows for clients that connect email, Slack, spreadsheets and APIs with LLM responses to replace manual processes.',
+      'Built a RAG document chat application for internal learning, prototyped with MCP, AI agents and tool calling, and presented the results in company AI sessions.',
+      'Gather requirements, estimate tasks and give technical updates to clients.',
     ],
-    tags: ['React.js', 'Next.js', 'Gatsby', 'TypeScript', 'Node.js', 'Express.js', 'MongoDB', 'Razorpay', 'n8n', 'RAG', 'Lighthouse'],
+    tags: ['React.js', 'Next.js', 'Gatsby', 'Node.js', 'Express.js', 'MongoDB', 'Razorpay', 'n8n', 'RAG', 'Lighthouse'],
   },
   {
     role: 'React.js Developer',
     company: 'Deftsoft Informatics',
     period: 'November 2023 – January 2024',
-    summary: 'Focused on building responsive React.js interfaces, Redux state management, API integration, and UI defect resolution.',
+    summary: 'Built and improved React.js interfaces for web applications.',
     points: [
-      'Developed responsive interfaces using React.js and Ant Design.',
-      'Managed application state with Redux and integrated APIs.',
-      'Worked on UI components, debugging and enhancements; used Mantis for issue tracking.',
+      'Built responsive user interfaces with React.js and Ant Design, managed state with Redux and integrated REST APIs.',
+      'Fixed defects and enhanced UI components, tracking issues in Mantis.',
     ],
     tags: ['React.js', 'Ant Design', 'Redux', 'REST APIs', 'Mantis'],
   },
@@ -132,11 +132,25 @@ export const EXPERIENCE = [
 
 export const PROJECT_FILTERS = ['All', 'Client / Professional', 'Personal Project', 'AI & Automation']
 
-// `link` (optional) shows a "live site" link; `note` (optional) explains why there isn't one.
+// `kind`: one filter, or a list of them. `link` and `repo` (optional) show links to
+// the live site and the code; `note` (optional) explains why there are none.
 export const PROJECTS = [
   {
-    title: 'RAG Architecture in 3D', kind: 'Personal Project', badge: '3D Interactive Explainer', role: 'Personal project',
-    desc: 'Interactive website that shows developers how retrieval-augmented generation works. As you scroll, a 3D model follows the data from a PDF to a cited answer.',
+    title: 'Droply', kind: ['Personal Project', 'AI & Automation'], badge: 'AI-Powered P2P File Sharing', role: 'Personal project',
+    desc: 'Full-stack MERN application that sends files and folders directly between browsers, to up to 5 people at once, with no files stored on the server.',
+    points: [
+      'Transfers run over WebRTC with Socket.IO signaling, end-to-end encryption (AES-GCM) and a SHA-256 check on every file.',
+      'The Google Gemini API reads PDFs, images and text to suggest a title, summary, tags and clearer file names, and flags sensitive content before sharing.',
+      'System instructions, JSON schema structured outputs and Zod validation reduce prompt injection risk.',
+      'Streamed a 2.2 GB test file to disk with steady memory use.',
+    ],
+    tags: ['React', 'Node.js', 'Express.js', 'MongoDB', 'WebRTC', 'Socket.IO', 'Google Gemini API', 'Zod'],
+    link: 'https://droply-psi.vercel.app/',
+    repo: 'https://github.com/VR-XOLO/droply',
+  },
+  {
+    title: 'RAG Architecture in 3D', kind: ['Personal Project', 'AI & Automation'], badge: '3D Interactive Explainer', role: 'Personal project',
+    desc: 'Interactive website that explains an 11-stage RAG pipeline to developers. As you scroll, a 3D model follows the data from a PDF to a cited answer.',
     points: [
       'Covers text extraction, chunking, embeddings, Pinecone storage, an AI guard, similarity search and answer generation with Gemini.',
       'Each stage shows its input and output, Next.js example code and a common mistake.',
@@ -154,8 +168,8 @@ export const PROJECTS = [
   },
   {
     title: 'Node Talk', kind: 'Personal Project', badge: 'MERN + Socket.IO', role: 'MERN Stack Developer',
-    desc: 'Live chat application built end-to-end on the MERN stack with instant bi-directional messaging via Socket.IO.',
-    points: ['Built the chat with MERN and Socket.IO.', 'JWT auth, Bcrypt.js hashing, MongoDB data and Avatar API integration.'],
+    desc: 'Real-time chat application built end to end on the MERN stack.',
+    points: ['Socket.IO messaging with group chats, typing indicators and notifications.', 'Secured with JWT authentication and bcrypt password hashing.'],
     tags: ['MongoDB', 'Express.js', 'React.js', 'Node.js', 'Socket.IO', 'JWT'],
     note: 'Personal project, no live demo yet.',
   },
@@ -178,12 +192,12 @@ export const PROJECTS = [
     desc: 'Automated operational pipelines orchestrating messaging tools, spreadsheets, external APIs, and LLM responses.',
     points: ['Workflows connecting email, Slack, spreadsheets, APIs and LLM services to automate manual processes.'],
     tags: ['n8n', 'LLM Integrations', 'REST APIs', 'Slack', 'Email', 'Spreadsheets'],
-    note: 'Internal work, so the workflows are not public.',
+    note: 'Client work, so the workflows are not public.',
   },
   {
     title: 'RAG Document Chat', kind: 'AI & Automation', badge: 'RAG Retrieval Flow', role: 'Internal Learning Project',
     desc: 'Practical retrieval-augmented generation application for querying uploaded documents with grounded AI answers.',
-    points: ['Document ingestion, retrieval and AI-generated responses.'],
+    points: ['Covers document ingestion, chunking, retrieval and LLM answers.'],
     tags: ['RAG', 'LLM Integrations', 'Generative AI', 'Document Retrieval'],
     note: 'Internal learning project, so there is no public demo.',
   },
@@ -191,13 +205,19 @@ export const PROJECTS = [
 
 export const AI_WORK = {
   title: 'If I do it twice, I try to automate it',
-  lead: 'My n8n workflows run in production. RAG, MCP and tool calling are what I am learning through internal projects.',
+  lead: 'I build AI features into web apps and run n8n workflows in production for clients. I explore RAG, MCP and AI agents through hands-on projects.',
   items: [
     {
       title: 'n8n Automation Workflows',
-      desc: 'Production workflow automation connecting communication channels, structured data, and LLM-generated outputs.',
+      desc: 'Production workflow automation for clients, connecting communication channels, structured data, and LLM-generated outputs.',
       points: ['Automated pipelines integrating email, Slack, spreadsheets and third-party APIs.', 'LLM-based response generation to streamline repetitive tasks.'],
       tags: ['n8n', 'LLM Integrations', 'Slack', 'Email', 'REST APIs'],
+    },
+    {
+      title: 'Gemini AI in Droply',
+      desc: 'AI file descriptions inside my peer-to-peer file sharing app.',
+      points: ['Reads PDFs, images and text, then suggests a title, summary, tags and clearer file names.', 'Structured outputs and Zod validation keep the answers safe to use.'],
+      tags: ['Google Gemini API', 'Structured Outputs', 'Prompt Engineering'],
     },
     {
       title: 'RAG Document Chat Application',
@@ -216,6 +236,6 @@ export const AI_WORK = {
 
 export const CONTACT = {
   title: "Have something to build? Let's talk",
-  lead: 'I am open to frontend and full-stack roles, React and MERN consulting, and automation projects. Tell me what you need and what is slowing you down.',
+  lead: 'I am open to frontend and full-stack roles, React and MERN consulting, and AI or automation projects. Tell me what you need and what is slowing you down.',
   topics: ['Frontend / React Role', 'Full-Stack MERN Role', 'n8n & AI Automation', 'Freelance / Project Inquiry'],
 }

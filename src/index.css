@@ -187,7 +187,7 @@ body.over-gojo, body.over-gojo * { cursor: pointer; }
 .project.is-open .project-body { grid-template-rows: 1fr; transition-duration: 280ms; }
 .project-desc { font-size: 1.125rem; }
 .note { margin-top: 0.5rem; color: var(--soft); }
-.project-link { margin-top: 0.9rem; }
+.project-link { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin-top: 0.9rem; }
 
 /* ── AI & Automation ── */
 #ai-work { align-items: flex-start; }
