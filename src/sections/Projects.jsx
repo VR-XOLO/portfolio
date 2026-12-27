@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PROJECTS, PROJECT_FILTERS } from '../config'
+import { PROJECTS } from '../config'
 import { Section, Heading } from './ui'
 
 // One row per project. Opening a row shows its details; hovering a row makes
@@ -22,8 +22,7 @@ function Project({ p, open, onToggle }) {
               <li key={x}>{x}</li>
             ))}
           </ul>
-          <p className="built-with">{p.role}. Built with {p.tags.join(', ')}.</p>
-          {p.note && <p className="note">{p.note}</p>}
+          <p className="built-with">Built with {p.tags.join(', ')}.</p>
           {(p.link || p.repo) && (
             <p className="project-link">
               {p.link && (
@@ -44,28 +43,13 @@ function Project({ p, open, onToggle }) {
   )
 }
 
-const matches = (p, f) => f === 'All' || [p.kind].flat().includes(f)
-
 export default function Projects() {
-  const [filter, setFilter] = useState('All')
   const [open, setOpen] = useState(PROJECTS[0].title)
-  const list = PROJECTS.filter((p) => matches(p, filter))
-
-  const choose = (f) => {
-    setFilter(f)
-    setOpen(PROJECTS.find((p) => matches(p, f))?.title)
-  }
-
   return (
     <Section id="projects" align="right">
-      <Heading title="Selected work and contributions" />
-      <div className="choices" role="group" aria-label="Filter projects">
-        {PROJECT_FILTERS.map((f) => (
-          <button key={f} aria-pressed={filter === f} onClick={() => choose(f)}>{f}</button>
-        ))}
-      </div>
+      <Heading title="Projects I have built" />
       <ul className="projects-list">
-        {list.map((p) => (
+        {PROJECTS.map((p) => (
           <Project key={p.title} p={p} open={open === p.title} onToggle={() => setOpen(open === p.title ? null : p.title)} />
         ))}
       </ul>

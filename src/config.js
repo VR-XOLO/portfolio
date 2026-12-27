@@ -130,13 +130,10 @@ export const EXPERIENCE = [
   },
 ]
 
-export const PROJECT_FILTERS = ['All', 'Client / Professional', 'Personal Project', 'AI & Automation']
-
-// `kind`: one filter, or a list of them. `link` and `repo` (optional) show links to
-// the live site and the code; `note` (optional) explains why there are none.
+// `link` and `repo` (optional) show links to the live site and the code.
 export const PROJECTS = [
   {
-    title: 'Droply', kind: ['Personal Project', 'AI & Automation'], badge: 'AI-Powered P2P File Sharing', role: 'Personal project',
+    title: 'Droply', badge: 'AI-Powered P2P File Sharing',
     desc: 'Full-stack MERN application that sends files and folders directly between browsers, to up to 5 people at once, with no files stored on the server.',
     points: [
       'Transfers run over WebRTC with Socket.IO signaling, end-to-end encryption (AES-GCM) and a SHA-256 check on every file.',
@@ -149,7 +146,20 @@ export const PROJECTS = [
     repo: 'https://github.com/VR-XOLO/droply',
   },
   {
-    title: 'RAG Architecture in 3D', kind: ['Personal Project', 'AI & Automation'], badge: '3D Interactive Explainer', role: 'Personal project',
+    title: 'Chatterly', badge: 'Real-Time Chat with AI',
+    desc: 'Full-stack MERN chat application with group chats, file sharing, voice messages, reactions, typing indicators and read receipts.',
+    points: [
+      'The Google Gemini API powers an AI assistant with streamed replies, @ai answers inside chats, and summaries of unread messages that link to their sources.',
+      'MongoDB transactions and unique message IDs keep chats in order and free of duplicates after reconnecting.',
+      'Sessions use short-lived JWT access tokens and rotating refresh tokens.',
+      'API, UI and end-to-end tests with Vitest and Playwright run in GitHub Actions.',
+    ],
+    tags: ['React', 'Node.js', 'Express.js', 'MongoDB', 'Socket.IO', 'Google Gemini API', 'Vitest', 'Playwright'],
+    link: 'https://chatterly-chat.vercel.app/',
+    repo: 'https://github.com/VR-XOLO/chatterly',
+  },
+  {
+    title: 'RAG Architecture in 3D', badge: '3D Interactive Explainer',
     desc: 'Interactive website that explains an 11-stage RAG pipeline to developers. As you scroll, a 3D model follows the data from a PDF to a cited answer.',
     points: [
       'Covers text extraction, chunking, embeddings, Pinecone storage, an AI guard, similarity search and answer generation with Gemini.',
@@ -158,48 +168,6 @@ export const PROJECTS = [
     ],
     tags: ['React', 'TypeScript', 'Three.js (React Three Fiber)', 'Tailwind CSS', 'Vite'],
     link: 'https://rag-explainer-six.vercel.app/',
-  },
-  {
-    title: 'PrizePump', kind: 'Client / Professional', badge: 'Auth & Payment Flows', role: 'Frontend Developer',
-    desc: 'React-based web application featuring user authentication, REST API connectivity, and multi-method checkout.',
-    points: ['Developed major portions of the frontend.', 'Implemented auth, REST integrations and Razorpay + Bitcoin payment flows with transaction states.'],
-    tags: ['React.js', 'JavaScript', 'REST APIs', 'Razorpay', 'Bitcoin Payments'],
-    note: 'Client project, so the live link is not shared publicly.',
-  },
-  {
-    title: 'Node Talk', kind: 'Personal Project', badge: 'MERN + Socket.IO', role: 'MERN Stack Developer',
-    desc: 'Real-time chat application built end to end on the MERN stack.',
-    points: ['Socket.IO messaging with group chats, typing indicators and notifications.', 'Secured with JWT authentication and bcrypt password hashing.'],
-    tags: ['MongoDB', 'Express.js', 'React.js', 'Node.js', 'Socket.IO', 'JWT'],
-    note: 'Personal project, no live demo yet.',
-  },
-  {
-    title: 'VillaWay', kind: 'Client / Professional', badge: 'SEO & Lighthouse', role: 'Frontend / SEO & Performance',
-    desc: 'Client web experience focused on responsive UI delivery, search optimization, and Core Web Vitals performance.',
-    points: ['Contributed to frontend development and SEO requirements.', 'Used Lighthouse to improve loading performance and UX.'],
-    tags: ['React.js', 'HTML5', 'CSS3', 'SEO', 'Lighthouse'],
-    note: 'Client project, so the live link is not shared publicly.',
-  },
-  {
-    title: 'Vibras', kind: 'Client / Professional', badge: 'Frontend Architecture', role: 'Frontend Developer',
-    desc: 'Iterative frontend page delivery and feature enhancements built cleanly inside an existing client codebase.',
-    points: ['Developed pages, feature updates and client-requested changes within an existing codebase.'],
-    tags: ['React.js', 'JavaScript', 'CSS3', 'REST APIs'],
-    note: 'Client project, so the live link is not shared publicly.',
-  },
-  {
-    title: 'n8n Automation Projects', kind: 'AI & Automation', badge: 'n8n Pipeline', role: 'Automation / AI Workflows',
-    desc: 'Automated operational pipelines orchestrating messaging tools, spreadsheets, external APIs, and LLM responses.',
-    points: ['Workflows connecting email, Slack, spreadsheets, APIs and LLM services to automate manual processes.'],
-    tags: ['n8n', 'LLM Integrations', 'REST APIs', 'Slack', 'Email', 'Spreadsheets'],
-    note: 'Client work, so the workflows are not public.',
-  },
-  {
-    title: 'RAG Document Chat', kind: 'AI & Automation', badge: 'RAG Retrieval Flow', role: 'Internal Learning Project',
-    desc: 'Practical retrieval-augmented generation application for querying uploaded documents with grounded AI answers.',
-    points: ['Covers document ingestion, chunking, retrieval and LLM answers.'],
-    tags: ['RAG', 'LLM Integrations', 'Generative AI', 'Document Retrieval'],
-    note: 'Internal learning project, so there is no public demo.',
   },
 ]
 
@@ -214,9 +182,9 @@ export const AI_WORK = {
       tags: ['n8n', 'LLM Integrations', 'Slack', 'Email', 'REST APIs'],
     },
     {
-      title: 'Gemini AI in Droply',
-      desc: 'AI file descriptions inside my peer-to-peer file sharing app.',
-      points: ['Reads PDFs, images and text, then suggests a title, summary, tags and clearer file names.', 'Structured outputs and Zod validation keep the answers safe to use.'],
+      title: 'Gemini AI in My Apps',
+      desc: 'AI features built into Droply and Chatterly, my own full-stack apps.',
+      points: ['Droply: file summaries, tags and clearer names from PDFs, images and text.', 'Chatterly: a streaming assistant, @ai answers in chats and unread summaries with sources.'],
       tags: ['Google Gemini API', 'Structured Outputs', 'Prompt Engineering'],
     },
     {
